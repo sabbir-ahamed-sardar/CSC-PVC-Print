@@ -28,15 +28,18 @@ export const DEFAULT_CALIBRATION: PrintCalibrationState = {
     wht: 255,
     gam: 1.0
   },
+  textSharpness: 0,
   sheetZoom: 1.0
 }
 
 export const DEFAULT_PERSISTED_STATE: StudioPersistedState = {
   version: 1,
+  theme: 'dark',
   userTemplates: [],
   favoriteIds: ['aadhaar_color', 'ayushman_1p', 'pan_nsdl', 'voter_epic'],
   customPrinterProfiles: [],
   calibration: DEFAULT_CALIBRATION,
+  calibrationPresets: [],
   lastTemplateId: 'aadhaar_color',
   lastMode: 'layout'
 }
@@ -75,7 +78,11 @@ export function loadPersistedState(): StudioPersistedState {
         : DEFAULT_PERSISTED_STATE.favoriteIds,
       customPrinterProfiles: Array.isArray(parsed.customPrinterProfiles)
         ? parsed.customPrinterProfiles
-        : []
+        : [],
+      calibrationPresets: Array.isArray(parsed.calibrationPresets)
+        ? parsed.calibrationPresets
+        : [],
+      theme: parsed.theme === 'light' ? 'light' : 'dark'
     }
   } catch (err) {
     console.error('Failed to read local studio-data.json, falling back to defaults:', err)
@@ -113,7 +120,8 @@ export async function exportBackupDialog(
     userTemplates: state.userTemplates,
     favoriteIds: state.favoriteIds,
     customPrinterProfiles: state.customPrinterProfiles,
-    calibration: state.calibration
+    calibration: state.calibration,
+    calibrationPresets: state.calibrationPresets ?? []
   }
 
   const jsonContent = JSON.stringify(bundle, null, 2)

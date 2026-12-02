@@ -262,7 +262,8 @@ export function renderPrintCardToCanvas(
   cardSizeMM: DimensionsMM,
   levels: TonalLevels,
   bleedMM: number,
-  photoZone?: RelativeBox
+  photoZone?: RelativeBox,
+  textSharpness = 0
 ): void {
   const srcW = sourceImg.naturalWidth || sourceImg.width
   const srcH = sourceImg.naturalHeight || sourceImg.height
@@ -288,39 +289,48 @@ export function renderPrintCardToCanvas(
 
   const needsLevels =
     levels.blk !== 0 || levels.wht !== 255 || Math.abs(levels.gam - 1.0) > 0.001
+  const needsSharpness = textSharpness !== 0
 
-  if (needsLevels) {
-    const lut = new Uint8Array(256)
-    const invGam = 1 / levels.gam
-    const denom = levels.wht - levels.blk || 1
-    for (let v = 0; v < 256; v++) {
-      let norm = ((v - levels.blk) / denom) * 255
-      if (levels.gam !== 1) {
-        norm = 255 * Math.pow(Math.max(0, norm) / 255, invGam)
-      }
-      lut[v] = clamp(Math.round(norm), 0, 255)
-    }
+  if (needsLevels || needsSharpness) {
+    let imgData = tmpCtx.getImageData(0, 0, srcW, srcH)
 
-    const imgData = tmpCtx.getImageData(0, 0, srcW, srcH)
-    const d = imgData.data
-    const pzX1 = photoZone ? photoZone.rx * srcW : -1
-    const pzY1 = photoZone ? photoZone.ry * srcH : -1
-    const pzX2 = photoZone ? (photoZone.rx + photoZone.rw) * srcW : -1
-    const pzY2 = photoZone ? (photoZone.ry + photoZone.rh) * srcH : -1
-
-    for (let i = 0; i < d.length; i += 4) {
-      if (photoZone) {
-        const pxIdx = i / 4
-        const px = pxIdx % srcW
-        const py = Math.floor(pxIdx / srcW)
-        if (px >= pzX1 && px < pzX2 && py >= pzY1 && py < pzY2) {
-          continue
+    if (needsLevels) {
+      const lut = new Uint8Array(256)
+      const invGam = 1 / levels.gam
+      const denom = levels.wht - levels.blk || 1
+      for (let v = 0; v < 256; v++) {
+        let norm = ((v - levels.blk) / denom) * 255
+        if (levels.gam !== 1) {
+          norm = 255 * Math.pow(Math.max(0, norm) / 255, invGam)
         }
+        lut[v] = clamp(Math.round(norm), 0, 255)
       }
-      d[i] = lut[d[i]]
-      d[i + 1] = lut[d[i + 1]]
-      d[i + 2] = lut[d[i + 2]]
+
+      const d = imgData.data
+      const pzX1 = photoZone ? photoZone.rx * srcW : -1
+      const pzY1 = photoZone ? photoZone.ry * srcH : -1
+      const pzX2 = photoZone ? (photoZone.rx + photoZone.rw) * srcW : -1
+      const pzY2 = photoZone ? (photoZone.ry + photoZone.rh) * srcH : -1
+
+      for (let i = 0; i < d.length; i += 4) {
+        if (photoZone) {
+          const pxIdx = i / 4
+          const px = pxIdx % srcW
+          const py = Math.floor(pxIdx / srcW)
+          if (px >= pzX1 && px < pzX2 && py >= pzY1 && py < pzY2) {
+            continue
+          }
+        }
+        d[i] = lut[d[i]]
+        d[i + 1] = lut[d[i + 1]]
+        d[i + 2] = lut[d[i + 2]]
+      }
     }
+
+    if (needsSharpness) {
+      imgData = applyConvolutionSharpen(imgData, textSharpness)
+    }
+
     tmpCtx.putImageData(imgData, 0, 0)
   }
 

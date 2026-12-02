@@ -1,5 +1,7 @@
 export type StudioMode = 'layout' | 'photo' | 'manual'
 
+export type ThemeMode = 'dark' | 'light'
+
 export type TemplateCategory =
   | 'aadhaar'
   | 'health'
@@ -12,7 +14,7 @@ export type TemplateCategory =
   | 'identity'
   | 'custom'
 
-export type TemplateLibraryTab = 'official' | 'favorites' | 'user'
+export type TemplateLibraryTab = 'all' | 'official' | 'favorites' | 'user'
 
 export type RotationDeg = 0 | 90 | 180 | 270
 
@@ -184,7 +186,25 @@ export interface PrintCalibrationState {
   mirrorCard: boolean
   showCutGuides: boolean
   levels: TonalLevels
+  textSharpness: number // -100..100 (default 0)
   sheetZoom: number
+}
+
+export interface SavedCalibrationPreset {
+  id: string
+  name: string
+  printerProfileId: string
+  offsetXMM: number
+  offsetYMM: number
+  cardZoomScale: number
+  extraBleedMM: number
+  topMarginMM: number
+  gapVMM: number
+  gapHMM: number
+  mirrorCard: boolean
+  showCutGuides: boolean
+  levels: TonalLevels
+  textSharpness: number
 }
 
 export interface SheetQueueItem {
@@ -213,10 +233,12 @@ export interface PhotoPreset {
 
 export interface StudioPersistedState {
   version: number
+  theme?: ThemeMode
   userTemplates: CardTemplate[]
   favoriteIds: string[]
   customPrinterProfiles: PrinterProfile[]
   calibration: PrintCalibrationState
+  calibrationPresets?: SavedCalibrationPreset[]
   lastTemplateId: string
   lastMode: StudioMode
 }
@@ -229,6 +251,7 @@ export interface StudioBackupBundle {
   favoriteIds: string[]
   customPrinterProfiles: PrinterProfile[]
   calibration: PrintCalibrationState
+  calibrationPresets?: SavedCalibrationPreset[]
 }
 
 export interface SystemPrinterInfo {

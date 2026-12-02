@@ -7,12 +7,17 @@ import type {
   PrinterProfile,
   RelativeBox,
   RotationDeg,
+  SavedCalibrationPreset,
   SheetQueueItem,
   StudioMode,
-  StudioPersistedState
+  StudioPersistedState,
+  ThemeMode
 } from '@shared/types'
 import { BUILTIN_TEMPLATES } from '@renderer/data/builtinTemplates'
-import { PHOTO_PRESETS } from '@renderer/data/builtinPrinters'
+import {
+  BUILTIN_PRINTER_PROFILES,
+  PHOTO_PRESETS
+} from '@renderer/data/builtinPrinters'
 import {
   DEFAULT_IMAGE_ADJUSTMENTS,
   extractCroppedCardCanvas,
@@ -26,6 +31,7 @@ import {
 import { TopBar } from '@renderer/components/TopBar'
 import { LeftSidebar } from '@renderer/components/LeftSidebar'
 import { CenterWorkspace } from '@renderer/components/CenterWorkspace'
+import { EnhancementsDrawer } from '@renderer/components/EnhancementsDrawer'
 import { SheetManagerDrawer } from '@renderer/components/SheetManagerDrawer'
 import { PasswordModal } from '@renderer/components/PasswordModal'
 import { CropEditorModal } from '@renderer/components/CropEditorModal'
@@ -47,11 +53,13 @@ const FALLBACK_CALIBRATION: PrintCalibrationState = {
   mirrorCard: false,
   showCutGuides: false,
   levels: { blk: 0, wht: 255, gam: 1.0 },
+  textSharpness: 0,
   sheetZoom: 1.0
 }
 
 export function App() {
   const [hydrated, setHydrated] = useState(false)
+  const [theme, setTheme] = useState<ThemeMode>('dark')
   const [mode, setMode] = useState<StudioMode>('layout')
   const [userTemplates, setUserTemplates] = useState<CardTemplate[]>([])
   const [favoriteIds, setFavoriteIds] = useState<string[]>([
@@ -63,7 +71,11 @@ export function App() {
   const [customProfiles, setCustomProfiles] = useState<PrinterProfile[]>([])
   const [calibration, setCalibration] =
     useState<PrintCalibrationState>(FALLBACK_CALIBRATION)
+  const [calibrationPresets, setCalibrationPresets] = useState<
+    SavedCalibrationPreset[]
+  >([])
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('aadhaar_color')
+  const [isEnhancementsOpen, setIsEnhancementsOpen] = useState(false)
 
   const [adjustments, setAdjustments] = useState<ImageAdjustments>(
     DEFAULT_IMAGE_ADJUSTMENTS
@@ -115,15 +127,26 @@ export function App() {
     }, 3500)
   }, [])
 
+  // Sync dark class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
   // Hydrate offline state from Electron userData
   useEffect(() => {
     window.studioAPI
       ?.loadState()
       .then((persisted) => {
+        setTheme(persisted.theme === 'light' ? 'light' : 'dark')
         setUserTemplates(persisted.userTemplates)
         setFavoriteIds(persisted.favoriteIds)
         setCustomProfiles(persisted.customPrinterProfiles)
-        setCalibration(persisted.calibration)
+        setCalibration({
+          ...FALLBACK_CALIBRATION,
+          ...persisted.calibration,
+          textSharpness: persisted.calibration?.textSharpness ?? 0
+        })
+        setCalibrationPresets(persisted.calibrationPresets ?? [])
         setSelectedTemplateId(persisted.lastTemplateId || 'aadhaar_color')
         setMode(persisted.lastMode || 'layout')
         setHydrated(true)
@@ -138,20 +161,24 @@ export function App() {
     if (!hydrated) return
     const nextState: StudioPersistedState = {
       version: 1,
+      theme,
       userTemplates,
       favoriteIds,
       customPrinterProfiles: customProfiles,
       calibration,
+      calibrationPresets,
       lastTemplateId: selectedTemplateId,
       lastMode: mode
     }
     window.studioAPI?.saveState(nextState).catch(() => undefined)
   }, [
     hydrated,
+    theme,
     userTemplates,
     favoriteIds,
     customProfiles,
     calibration,
+    calibrationPresets,
     selectedTemplateId,
     mode
   ])
@@ -415,12 +442,38 @@ export function App() {
       return Array.from(map.values())
     })
     if (b.calibration) {
-      setCalibration(b.calibration)
+      setCalibration({
+        ...FALLBACK_CALIBRATION,
+        ...b.calibration,
+        textSharpness: b.calibration.textSharpness ?? 0
+      })
+    }
+    if (Array.isArray(b.calibrationPresets) && b.calibrationPresets.length > 0) {
+      setCalibrationPresets((prev) => {
+        const map = new Map(prev.map((p) => [p.id, p]))
+        b.calibrationPresets?.forEach((p) => map.set(p.id, p))
+        return Array.from(map.values())
+      })
     }
     showToast(
       `Restored ${b.userTemplates.length} custom template(s) & calibration settings`
     )
   }
+
+  const activePaperProfileName = useMemo(() => {
+    const all = [...BUILTIN_PRINTER_PROFILES, ...customProfiles]
+    return (
+      all.find((p) => p.id === calibration.printerProfileId)?.name ??
+      BUILTIN_PRINTER_PROFILES[0].name
+    )
+  }, [customProfiles, calibration.printerProfileId])
+
+  const activeTemplateLabel =
+    mode === 'photo'
+      ? selectedPhotoPreset.name
+      : mode === 'manual'
+        ? 'Manual Crop'
+        : selectedTemplate.name
 
   const handleOpenTemplateBuilder = (templateToEdit?: CardTemplate | null) => {
     if (loadedDoc) {
@@ -432,7 +485,7 @@ export function App() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-gray-950 text-gray-100 select-none">
+    <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none transition-colors">
       <input
         ref={builderFileInputRef}
         type="file"
@@ -451,6 +504,13 @@ export function App() {
       />
 
       <TopBar
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        activeTemplateName={activeTemplateLabel}
+        activePaperProfileName={activePaperProfileName}
+        activePrintSide={calibration.printSide}
+        isEnhancementsOpen={isEnhancementsOpen}
+        onToggleEnhancements={() => setIsEnhancementsOpen((v) => !v)}
         sheetCount={sheetQueue.length}
         isSheetDrawerOpen={isSheetDrawerOpen}
         onToggleSheetDrawer={() => setIsSheetDrawerOpen((v) => !v)}
@@ -471,8 +531,6 @@ export function App() {
           onToggleFavorite={handleToggleFavorite}
           onOpenTemplateBuilder={handleOpenTemplateBuilder}
           onDeleteUserTemplate={handleDeleteUserTemplate}
-          adjustments={adjustments}
-          onChangeAdjustments={setAdjustments}
           selectedPhotoPreset={selectedPhotoPreset}
           photoWidthMM={photoWidthMM}
           photoHeightMM={photoHeightMM}
@@ -523,12 +581,29 @@ export function App() {
               setBackRot((r) => (((r + 90) % 360) as RotationDeg))
             }
           }}
+          onResetSide={(side) => {
+            if (side === 'front') {
+              setFrontRot(0)
+              setFrontOverrideCrop(null)
+            } else {
+              setBackRot(0)
+              setBackOverrideCrop(null)
+            }
+          }}
           onOpenReCrop={(side) => {
             if (!loadedDoc) return
             setCropModal({ kind: 'recrop', side })
           }}
+          onOpenEnhancements={() => setIsEnhancementsOpen(true)}
           onAddToSheet={handleAddToSheet}
           onOpenTemplateBuilderFromCurrent={() => handleOpenTemplateBuilder(null)}
+        />
+
+        <EnhancementsDrawer
+          isOpen={isEnhancementsOpen}
+          onClose={() => setIsEnhancementsOpen(false)}
+          adjustments={adjustments}
+          onChangeAdjustments={setAdjustments}
         />
 
         {isSheetDrawerOpen && (
@@ -601,6 +676,14 @@ export function App() {
           items={printTargets}
           calibration={calibration}
           customProfiles={customProfiles}
+          calibrationPresets={calibrationPresets}
+          onSaveCalibrationPreset={(preset) => {
+            setCalibrationPresets((prev) => [preset, ...prev])
+            showToast(`Saved calibration preset "${preset.name}"`)
+          }}
+          onDeleteCalibrationPreset={(id) => {
+            setCalibrationPresets((prev) => prev.filter((p) => p.id !== id))
+          }}
           onChangeCalibration={setCalibration}
           onClose={() => setIsPrintModalOpen(false)}
         />

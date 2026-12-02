@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
+  BookmarkPlus,
   FlipHorizontal,
   Grid,
   Printer,
   RotateCcw,
   RotateCw,
+  Trash2,
   ZoomIn,
   ZoomOut
 } from 'lucide-react'
@@ -16,6 +18,7 @@ import type {
   PrintSideMode,
   RelativeBox,
   RotationDeg,
+  SavedCalibrationPreset,
   SheetQueueItem,
   SystemPrinterInfo,
   TonalLevels
@@ -30,6 +33,7 @@ interface CalibratedCardCanvasProps {
   bleedMM: number
   globalScale: number
   levels: TonalLevels
+  textSharpness: number
   photoZone?: RelativeBox
   showCutGuides: boolean
 }
@@ -41,6 +45,7 @@ function CalibratedCardCanvas({
   bleedMM,
   globalScale,
   levels,
+  textSharpness,
   photoZone,
   showCutGuides
 }: CalibratedCardCanvasProps) {
@@ -58,12 +63,13 @@ function CalibratedCardCanvas({
           { w: cardWidthMM, h: cardHeightMM },
           levels,
           bleedMM,
-          photoZone
+          photoZone,
+          textSharpness
         )
       }
     }
     img.src = src
-  }, [src, cardWidthMM, cardHeightMM, bleedMM, levels, photoZone])
+  }, [src, cardWidthMM, cardHeightMM, bleedMM, levels, textSharpness, photoZone])
 
   useEffect(() => {
     if (imgRef.current && canvasRef.current) {
@@ -73,10 +79,11 @@ function CalibratedCardCanvas({
         { w: cardWidthMM, h: cardHeightMM },
         levels,
         bleedMM,
-        photoZone
+        photoZone,
+        textSharpness
       )
     }
-  }, [cardWidthMM, cardHeightMM, bleedMM, levels, photoZone])
+  }, [cardWidthMM, cardHeightMM, bleedMM, levels, textSharpness, photoZone])
 
   const totalW = cardWidthMM + bleedMM * 2
   const totalH = cardHeightMM + bleedMM * 2
@@ -130,6 +137,9 @@ interface PrintPreviewModalProps {
   items: SheetQueueItem[]
   calibration: PrintCalibrationState
   customProfiles: PrinterProfile[]
+  calibrationPresets: SavedCalibrationPreset[]
+  onSaveCalibrationPreset: (preset: SavedCalibrationPreset) => void
+  onDeleteCalibrationPreset: (id: string) => void
   onChangeCalibration: (next: PrintCalibrationState) => void
   onClose: () => void
 }
@@ -138,12 +148,16 @@ export function PrintPreviewModal({
   items,
   calibration,
   customProfiles,
+  calibrationPresets,
+  onSaveCalibrationPreset,
+  onDeleteCalibrationPreset,
   onChangeCalibration,
   onClose
 }: PrintPreviewModalProps) {
   const [systemPrinters, setSystemPrinters] = useState<SystemPrinterInfo[]>([])
   const [isPrinting, setIsPrinting] = useState(false)
   const [printFeedback, setPrintFeedback] = useState<string | null>(null)
+  const [presetNameInput, setPresetNameInput] = useState('')
 
   const allProfiles = useMemo(
     () => [...BUILTIN_PRINTER_PROFILES, ...customProfiles],
@@ -205,7 +219,48 @@ export function PrintPreviewModal({
       backRotationOffset: 0,
       mirrorCard: false,
       showCutGuides: false,
-      levels: { blk: 0, wht: 255, gam: 1.0 }
+      levels: { blk: 0, wht: 255, gam: 1.0 },
+      textSharpness: 0
+    })
+  }
+
+  const handleSavePreset = () => {
+    const trimmed = presetNameInput.trim()
+    if (!trimmed) return
+    const preset: SavedCalibrationPreset = {
+      id: `preset_${Date.now()}`,
+      name: trimmed,
+      printerProfileId: calibration.printerProfileId,
+      offsetXMM: calibration.offsetXMM,
+      offsetYMM: calibration.offsetYMM,
+      cardZoomScale: calibration.cardZoomScale,
+      extraBleedMM: calibration.extraBleedMM,
+      topMarginMM: calibration.topMarginMM,
+      gapVMM: calibration.gapVMM,
+      gapHMM: calibration.gapHMM,
+      mirrorCard: calibration.mirrorCard,
+      showCutGuides: calibration.showCutGuides,
+      levels: { ...calibration.levels },
+      textSharpness: calibration.textSharpness ?? 0
+    }
+    onSaveCalibrationPreset(preset)
+    setPresetNameInput('')
+  }
+
+  const handleApplyPreset = (preset: SavedCalibrationPreset) => {
+    updateCal({
+      printerProfileId: preset.printerProfileId,
+      offsetXMM: preset.offsetXMM,
+      offsetYMM: preset.offsetYMM,
+      cardZoomScale: preset.cardZoomScale,
+      extraBleedMM: preset.extraBleedMM,
+      topMarginMM: preset.topMarginMM,
+      gapVMM: preset.gapVMM,
+      gapHMM: preset.gapHMM,
+      mirrorCard: preset.mirrorCard,
+      showCutGuides: preset.showCutGuides,
+      levels: { ...preset.levels },
+      textSharpness: preset.textSharpness ?? 0
     })
   }
 
@@ -306,6 +361,7 @@ export function PrintPreviewModal({
             bleedMM={effectiveBleedMM}
             globalScale={calibration.cardZoomScale}
             levels={calibration.levels}
+            textSharpness={calibration.textSharpness ?? 0}
             photoZone={
               side === 'front' ? item.photoZone?.front : item.photoZone?.back
             }
@@ -474,27 +530,41 @@ export function PrintPreviewModal({
     })
   }
 
+  const activeTemplateLabel =
+    items.length === 1
+      ? items[0].templateName
+      : `${items.length} Cards (${items[0]?.templateName ?? 'Batch'})`
+
+  const printSideLabel =
+    calibration.printSide === 'both'
+      ? activeProfile.sheetArrangement.startsWith('same_sheet')
+        ? 'Both Sides (Same Sheet)'
+        : 'Both Sides (Separate Pages)'
+      : calibration.printSide === 'front_only'
+        ? 'Front Only'
+        : 'Back Only'
+
   return createPortal(
     <div
       id="print-modal-root"
-      className="fixed inset-0 bg-gray-950 z-50 flex flex-col text-gray-100"
+      className="fixed inset-0 bg-slate-100 dark:bg-slate-950 z-50 flex flex-col text-slate-900 dark:text-slate-100 transition-colors"
     >
       <style>{pageCss}</style>
 
       {/* Top Calibration Header */}
-      <header className="bg-gray-900 border-b border-gray-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3 no-print shrink-0">
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3 no-print shrink-0 shadow-xs dark:shadow-none">
         <div className="flex items-center gap-3">
           <button
             onClick={onClose}
-            className="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold text-gray-200 flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" /> Studio
           </button>
           <div>
-            <h2 className="text-sm font-black uppercase tracking-wider text-emerald-400">
-              Print Preview &amp; Calibration
+            <h2 className="text-sm font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Print Preview &amp; Calibration Studio
             </h2>
-            <p className="text-[10px] text-gray-400 uppercase tracking-widest">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest">
               {items.length} Card(s) • {chunkedPages.length} Batch Page(s) •{' '}
               {activeProfile.paperWidthMM}×{activeProfile.paperHeightMM}mm
             </p>
@@ -505,7 +575,7 @@ export function PrintPreviewModal({
           <select
             value={activeProfile.id}
             onChange={(e) => handleSelectProfile(e.target.value)}
-            className="bg-gray-950 border border-gray-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-black uppercase text-emerald-400 outline-none"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-black uppercase text-emerald-700 dark:text-emerald-400 outline-none"
           >
             {allProfiles.map((p) => (
               <option key={p.id} value={p.id}>
@@ -518,7 +588,7 @@ export function PrintPreviewModal({
             <select
               value={calibration.deviceName}
               onChange={(e) => updateCal({ deviceName: e.target.value })}
-              className="bg-gray-950 border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-gray-200 outline-none max-w-[200px]"
+              className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none max-w-[200px]"
             >
               <option value="">System Print Dialog</option>
               {systemPrinters.map((sp) => (
@@ -532,7 +602,7 @@ export function PrintPreviewModal({
           <select
             value={calibration.printSide}
             onChange={(e) => updateCal({ printSide: e.target.value as PrintSideMode })}
-            className="bg-gray-950 border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold uppercase text-white outline-none"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold uppercase text-slate-900 dark:text-white outline-none"
           >
             <option value="both">
               Both Sides (
@@ -550,7 +620,7 @@ export function PrintPreviewModal({
             className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase flex items-center gap-1 ${
               calibration.showCutGuides
                 ? 'bg-emerald-600 border-emerald-500 text-white'
-                : 'bg-gray-800 border-gray-700 text-gray-300'
+                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
             }`}
           >
             <Grid className="w-3.5 h-3.5" /> Guides
@@ -561,7 +631,7 @@ export function PrintPreviewModal({
             className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase flex items-center gap-1 ${
               calibration.mirrorCard
                 ? 'bg-amber-600 border-amber-500 text-white'
-                : 'bg-gray-800 border-gray-700 text-gray-300'
+                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
             }`}
           >
             <FlipHorizontal className="w-3.5 h-3.5" /> Mirror
@@ -574,7 +644,7 @@ export function PrintPreviewModal({
                   360) as RotationDeg)
               })
             }
-            className="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-[10px] font-black uppercase text-gray-200 flex items-center gap-1"
+            className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase text-slate-700 dark:text-slate-200 flex items-center gap-1"
           >
             <RotateCw className="w-3.5 h-3.5" /> F:{calibration.frontRotationOffset}°
           </button>
@@ -586,7 +656,7 @@ export function PrintPreviewModal({
                   360) as RotationDeg)
               })
             }
-            className="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-[10px] font-black uppercase text-gray-200 flex items-center gap-1"
+            className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase text-slate-700 dark:text-slate-200 flex items-center gap-1"
           >
             <RotateCw className="w-3.5 h-3.5" /> B:{calibration.backRotationOffset}°
           </button>
@@ -594,38 +664,33 @@ export function PrintPreviewModal({
           <button
             onClick={() => handlePrintNow(false)}
             disabled={isPrinting}
-            className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg"
+            className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md"
           >
             <Printer className="w-4 h-4" /> {isPrinting ? 'Printing...' : 'Print Now'}
           </button>
         </div>
       </header>
 
-      {/* Driver Settings Summary Strip */}
-      <div className="bg-gray-900/60 border-b border-gray-800 px-5 py-2 flex flex-wrap items-center justify-between gap-3 no-print shrink-0">
+      {/* Live Selection Summary Banner */}
+      <div className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 px-5 py-2 flex flex-wrap items-center justify-between gap-3 no-print shrink-0">
         <div className="flex flex-wrap items-center gap-2 text-[10px]">
-          <span className="font-black uppercase tracking-widest text-gray-500">
-            Driver Preset:
+          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-black">
+            TEMPLATE: {activeTemplateLabel}
           </span>
-          <span className="px-2 py-0.5 rounded bg-gray-800 text-emerald-300 font-bold">
-            SIZE: {activeProfile.driverRecommendations.paperSize}
+          <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-black">
+            MEDIA: {activeProfile.name} ({activeProfile.paperWidthMM}×
+            {activeProfile.paperHeightMM}mm)
           </span>
-          {activeProfile.driverRecommendations.paperSource && (
-            <span className="px-2 py-0.5 rounded bg-gray-800 text-sky-300 font-bold">
-              SOURCE: {activeProfile.driverRecommendations.paperSource}
-            </span>
-          )}
-          <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-200 font-bold">
-            TYPE: {activeProfile.driverRecommendations.paperType}
+          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+            300 DPI • {activeProfile.driverRecommendations.orientation}
           </span>
-          <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-200 font-bold">
-            {activeProfile.driverRecommendations.orientation}
+          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+            SIDE: {printSideLabel}
           </span>
-          <span className="px-2 py-0.5 rounded bg-gray-800 text-gray-200 font-bold">
-            QUALITY: {activeProfile.driverRecommendations.quality}
-          </span>
-          <span className="px-2 py-0.5 rounded bg-gray-800 text-amber-300 font-bold">
-            BORDERLESS: {activeProfile.driverRecommendations.borderless}
+          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+            COLOR: {calibration.levels.blk}/{calibration.levels.wht}/
+            {calibration.levels.gam.toFixed(2)} • BORDERLESS:{' '}
+            {activeProfile.driverRecommendations.borderless}
           </span>
         </div>
 
@@ -634,19 +699,19 @@ export function PrintPreviewModal({
             onClick={() =>
               updateCal({ sheetZoom: Math.max(0.4, calibration.sheetZoom - 0.1) })
             }
-            className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300"
+            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"
             title="Zoom Out Sheet"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[10px] font-mono text-gray-300 w-10 text-center">
+          <span className="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300 w-10 text-center">
             {Math.round(calibration.sheetZoom * 100)}%
           </span>
           <button
             onClick={() =>
               updateCal({ sheetZoom: Math.min(1.6, calibration.sheetZoom + 0.1) })
             }
-            className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300"
+            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"
             title="Zoom In Sheet"
           >
             <ZoomIn className="w-3.5 h-3.5" />
@@ -655,14 +720,14 @@ export function PrintPreviewModal({
       </div>
 
       {printFeedback && (
-        <div className="bg-rose-500/15 border-b border-rose-500/40 px-5 py-2 text-xs text-rose-300 no-print">
+        <div className="bg-rose-500/15 border-b border-rose-500/40 px-5 py-2 text-xs text-rose-700 dark:text-rose-300 no-print">
           {printFeedback}
         </div>
       )}
 
-      {/* Main Sheet Preview + Right Floating Alignment Engine */}
+      {/* Main Sheet Preview + Right Calibration Studio */}
       <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        <div className="print-scroll-container flex-1 overflow-auto p-10 bg-gray-950 flex flex-col items-center custom-scrollbar">
+        <div className="print-scroll-container flex-1 overflow-auto p-10 bg-slate-200/70 dark:bg-slate-950 flex flex-col items-center custom-scrollbar">
           <div
             id="print-area"
             className="flex flex-col items-center"
@@ -676,22 +741,22 @@ export function PrintPreviewModal({
         </div>
 
         {/* Alignment & Color Levels Calibration Panel */}
-        <aside className="w-64 bg-gray-900/95 border-l border-gray-800 p-4 space-y-4 overflow-y-auto custom-scrollbar no-print shrink-0">
+        <aside className="w-72 bg-white dark:bg-slate-900/95 border-l border-slate-200 dark:border-slate-800 p-4 space-y-4 overflow-y-auto custom-scrollbar no-print shrink-0">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
               Alignment Engine
             </h3>
             <button
               onClick={handleResetAll}
-              className="text-[10px] font-black uppercase text-rose-400 hover:text-white flex items-center gap-1"
+              className="text-[10px] font-black uppercase text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-white flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" /> Reset All
             </button>
           </div>
 
-          {/* X/Y Nudge D-Pad (0.1mm) */}
-          <div className="space-y-2">
-            <div className="text-[9px] font-black uppercase tracking-widest text-gray-400 text-center">
+          {/* X/Y Nudge D-Pad + Numeric Inputs (0.1mm) */}
+          <div className="space-y-2.5">
+            <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 text-center">
               Nudge Position (0.1mm)
             </div>
             <div className="flex flex-col items-center gap-1">
@@ -699,7 +764,7 @@ export function PrintPreviewModal({
                 onClick={() =>
                   updateCal({ offsetYMM: Number((calibration.offsetYMM - 0.1).toFixed(1)) })
                 }
-                className="w-8 h-7 bg-gray-800 hover:bg-emerald-600 rounded-lg text-xs font-bold"
+                className="w-8 h-7 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700"
               >
                 ▲
               </button>
@@ -710,11 +775,11 @@ export function PrintPreviewModal({
                       offsetXMM: Number((calibration.offsetXMM - 0.1).toFixed(1))
                     })
                   }
-                  className="w-8 h-7 bg-gray-800 hover:bg-emerald-600 rounded-lg text-xs font-bold"
+                  className="w-8 h-7 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700"
                 >
                   ◀
                 </button>
-                <div className="w-16 h-8 bg-black/50 rounded-lg border border-gray-800 flex flex-col items-center justify-center text-[9px] font-mono">
+                <div className="w-16 h-8 bg-slate-50 dark:bg-black/50 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-[9px] font-mono">
                   <span>X:{calibration.offsetXMM.toFixed(1)}</span>
                   <span>Y:{calibration.offsetYMM.toFixed(1)}</span>
                 </div>
@@ -724,7 +789,7 @@ export function PrintPreviewModal({
                       offsetXMM: Number((calibration.offsetXMM + 0.1).toFixed(1))
                     })
                   }
-                  className="w-8 h-7 bg-gray-800 hover:bg-emerald-600 rounded-lg text-xs font-bold"
+                  className="w-8 h-7 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700"
                 >
                   ▶
                 </button>
@@ -733,10 +798,40 @@ export function PrintPreviewModal({
                 onClick={() =>
                   updateCal({ offsetYMM: Number((calibration.offsetYMM + 0.1).toFixed(1)) })
                 }
-                className="w-8 h-7 bg-gray-800 hover:bg-emerald-600 rounded-lg text-xs font-bold"
+                className="w-8 h-7 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700"
               >
                 ▼
               </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <label className="space-y-1">
+                <span className="text-[9px] font-bold uppercase text-slate-500 block">
+                  X Offset (mm)
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={calibration.offsetXMM}
+                  onChange={(e) =>
+                    updateCal({ offsetXMM: parseFloat(e.target.value) || 0 })
+                  }
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-xs font-mono text-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[9px] font-bold uppercase text-slate-500 block">
+                  Y Offset (mm)
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={calibration.offsetYMM}
+                  onChange={(e) =>
+                    updateCal({ offsetYMM: parseFloat(e.target.value) || 0 })
+                  }
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-xs font-mono text-slate-900 dark:text-white"
+                />
+              </label>
             </div>
           </div>
 
@@ -996,6 +1091,85 @@ export function PrintPreviewModal({
                 className="w-full accent-white h-1 bg-gray-950 rounded-lg cursor-pointer"
               />
             </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-[9px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <span>
+                  Text Sharpness{' '}
+                  <button
+                    onClick={() => updateCal({ textSharpness: 0 })}
+                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-500 ml-1"
+                  >
+                    ↺
+                  </button>
+                </span>
+                <span className="text-slate-900 dark:text-white font-mono">
+                  {calibration.textSharpness ?? 0}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                step={5}
+                value={calibration.textSharpness ?? 0}
+                onChange={(e) =>
+                  updateCal({ textSharpness: parseInt(e.target.value, 10) })
+                }
+                className="w-full accent-emerald-600 dark:accent-emerald-400 h-1 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Printer Calibration Preset Manager */}
+          <div className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="text-[10px] font-black uppercase tracking-widest text-cyan-700 dark:text-cyan-400 text-center">
+              Printer Calibration Presets
+            </div>
+            <div className="flex gap-1">
+              <input
+                type="text"
+                value={presetNameInput}
+                onChange={(e) => setPresetNameInput(e.target.value)}
+                placeholder="e.g. Epson 4x6 Tray"
+                className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-[11px] text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+              />
+              <button
+                onClick={handleSavePreset}
+                disabled={!presetNameInput.trim()}
+                title="Save current offsets & levels as preset"
+                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-[10px] font-black uppercase flex items-center gap-1"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" /> Save
+              </button>
+            </div>
+            {calibrationPresets.length > 0 && (
+              <div className="space-y-1 max-h-36 overflow-y-auto custom-scrollbar">
+                {calibrationPresets.map((preset) => (
+                  <div
+                    key={preset.id}
+                    className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px]"
+                  >
+                    <button
+                      onClick={() => handleApplyPreset(preset)}
+                      className="flex-1 text-left font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 truncate"
+                      title={`Apply ${preset.name} (X:${preset.offsetXMM}, Y:${preset.offsetYMM})`}
+                    >
+                      {preset.name}
+                    </button>
+                    <span className="text-[9px] font-mono text-slate-400 shrink-0">
+                      {preset.offsetXMM},{preset.offsetYMM}
+                    </span>
+                    <button
+                      onClick={() => onDeleteCalibrationPreset(preset.id)}
+                      className="p-1 text-slate-400 hover:text-rose-500"
+                      title="Delete preset"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </div>

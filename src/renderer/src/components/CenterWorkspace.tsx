@@ -6,7 +6,9 @@ import {
   FileText,
   Layers,
   Maximize2,
+  RotateCcw,
   RotateCw,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X
@@ -27,7 +29,9 @@ interface CenterWorkspaceProps {
   onSelectFile: (file: File) => void
   onClearFile: () => void
   onRotateSide: (side: 'front' | 'back') => void
+  onResetSide: (side: 'front' | 'back') => void
   onOpenReCrop: (side: 'front' | 'back') => void
+  onOpenEnhancements: () => void
   onAddToSheet: () => void
   onOpenTemplateBuilderFromCurrent: () => void
 }
@@ -45,7 +49,9 @@ export function CenterWorkspace({
   onSelectFile,
   onClearFile,
   onRotateSide,
+  onResetSide,
   onOpenReCrop,
+  onOpenEnhancements,
   onAddToSheet,
   onOpenTemplateBuilderFromCurrent
 }: CenterWorkspaceProps) {
@@ -60,7 +66,7 @@ export function CenterWorkspace({
   }
 
   return (
-    <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-gray-950 no-print">
+    <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-slate-100 dark:bg-slate-950 no-print transition-colors">
       <input
         ref={fileInputRef}
         type="file"
@@ -73,23 +79,25 @@ export function CenterWorkspace({
       />
 
       {/* Workspace Status Bar */}
-      <div className="h-12 px-5 bg-gray-900/50 border-b border-gray-800/80 flex items-center justify-between shrink-0">
+      <div className="h-12 px-5 bg-white/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className={`w-2.5 h-2.5 rounded-full ${
-              frontDataUrl ? 'bg-emerald-500 animate-pulse' : 'bg-gray-600'
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              frontDataUrl
+                ? 'bg-emerald-500 animate-pulse'
+                : 'bg-slate-300 dark:bg-slate-600'
             }`}
           />
-          <span className="text-xs font-black uppercase tracking-wider text-white">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white shrink-0">
             {frontDataUrl ? 'Ready for Output' : 'Awaiting Document'}
           </span>
           {selectedTemplate && mode !== 'photo' && (
-            <span className="px-2.5 py-0.5 rounded-lg bg-gray-800 border border-gray-700 text-[10px] font-bold text-emerald-400 truncate">
+            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 truncate">
               {mode === 'manual' ? 'MANUAL CROP MODE' : selectedTemplate.name}
             </span>
           )}
           {loadedDoc && (
-            <span className="text-[11px] text-gray-400 truncate hidden md:inline">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden md:inline">
               • {loadedDoc.fileName} ({loadedDoc.width}×{loadedDoc.height}px
               {loadedDoc.isPdf ? ` • ${loadedDoc.numPages}p` : ''})
             </span>
@@ -101,20 +109,22 @@ export function CenterWorkspace({
             <>
               <button
                 onClick={onOpenTemplateBuilderFromCurrent}
-                className="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-[10px] font-bold uppercase tracking-wider text-gray-200 flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-xs dark:shadow-none"
               >
-                <Crop className="w-3.5 h-3.5 text-sky-400" /> Save as Template
+                <Crop className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> Save as
+                Template
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-[10px] font-bold uppercase tracking-wider text-gray-200 flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-xs dark:shadow-none"
               >
-                <FilePlus2 className="w-3.5 h-3.5 text-emerald-400" /> Replace File
+                <FilePlus2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />{' '}
+                Replace File
               </button>
               <button
                 onClick={onClearFile}
                 title="Clear Document"
-                className="p-1.5 rounded-xl bg-gray-800 hover:bg-rose-600/20 border border-gray-700 text-gray-400 hover:text-rose-400"
+                className="p-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-600/20 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -126,7 +136,7 @@ export function CenterWorkspace({
       {/* Main Canvas Area */}
       <div className="flex-1 min-h-0 overflow-y-auto p-6 custom-scrollbar flex flex-col">
         {errorMsg && (
-          <div className="mb-4 px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium">
+          <div className="mb-4 px-4 py-3 rounded-xl bg-rose-500/10 dark:bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium">
             {errorMsg}
           </div>
         )}
@@ -146,21 +156,21 @@ export function CenterWorkspace({
             onClick={() => fileInputRef.current?.click()}
             className={`flex-1 min-h-[380px] rounded-3xl border-2 border-dashed flex flex-col items-center justify-center p-8 text-center cursor-pointer transition-all ${
               isDragging
-                ? 'border-emerald-400 bg-emerald-500/10'
-                : 'border-gray-800 hover:border-emerald-500/60 bg-gray-900/30 hover:bg-gray-900/50'
+                ? 'border-emerald-500 bg-emerald-500/10'
+                : 'border-slate-300 dark:border-slate-800 hover:border-emerald-500/60 bg-white/70 dark:bg-slate-900/30 hover:bg-white dark:hover:bg-slate-900/50 shadow-xs dark:shadow-none'
             }`}
           >
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4">
               {isLoading ? (
-                <div className="w-7 h-7 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                <div className="w-7 h-7 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <Upload className="w-8 h-8" />
               )}
             </div>
-            <h2 className="text-lg font-black text-white tracking-wide">
+            <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-wide">
               {isLoading ? 'Rendering High-DPI Document...' : 'Drop PDF or Image Here'}
             </h2>
-            <p className="text-xs text-gray-400 mt-1.5 max-w-md">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-md">
               Supports encrypted &amp; standard PDFs (e-Aadhaar, Ayushman, PAN, Voter,
               Ration, DL, RC) as well as JPG, PNG, and WEBP at 300+ DPI locally.
             </p>
@@ -170,7 +180,7 @@ export function CenterWorkspace({
                 e.stopPropagation()
                 fileInputRef.current?.click()
               }}
-              className="mt-5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-950/60"
+              className="mt-5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md shadow-emerald-950/20"
             >
               <FileText className="w-4 h-4" /> Select Card File
             </button>
@@ -178,36 +188,57 @@ export function CenterWorkspace({
         ) : (
           <div className="flex-1 flex flex-col justify-between gap-6">
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-              {/* Front Preview Pane */}
-              <div className="bg-gray-900/80 border border-gray-800 rounded-2xl p-4 space-y-3 shadow-xl">
-                <div className="flex items-center justify-between">
+              {/* Front Side Card */}
+              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-black uppercase text-emerald-300">
-                      Front Preview
+                    <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300">
+                      Front Side
                     </span>
-                    <span className="text-[10px] text-gray-500 font-mono">
+                    <span className="text-[10px] text-slate-500 font-mono">
                       {frontRot}°
                     </span>
+                    {selectedTemplate && (
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        • {selectedTemplate.card.w}×{selectedTemplate.card.h}mm
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => onRotateSide('front')}
-                      className="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-[10px] font-bold text-gray-200 flex items-center gap-1"
+                      title="Rotate 90°"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
                     >
                       <RotateCw className="w-3 h-3" /> Rotate
                     </button>
                     <button
                       onClick={() => onOpenReCrop('front')}
-                      className="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-emerald-600/20 hover:text-emerald-300 text-[10px] font-bold text-gray-200 flex items-center gap-1"
+                      title="Manual Re-Crop"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
                     >
                       <Crop className="w-3 h-3" /> Re-Crop
+                    </button>
+                    <button
+                      onClick={() => onResetSide('front')}
+                      title="Reset Front Rotation & Crop"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reset
+                    </button>
+                    <button
+                      onClick={onOpenEnhancements}
+                      title="Open Image Enhancements"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/15 hover:text-cyan-700 dark:hover:text-cyan-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" /> Enhance
                     </button>
                     {frontDataUrl && (
                       <button
                         onClick={() =>
-                          setZoomImg({ label: 'Front Preview', src: frontDataUrl })
+                          setZoomImg({ label: 'Front Side', src: frontDataUrl })
                         }
-                        className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300"
+                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                         title="Zoom Inspect"
                       >
                         <Maximize2 className="w-3.5 h-3.5" />
@@ -216,7 +247,7 @@ export function CenterWorkspace({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl overflow-hidden aspect-[86/54] flex items-center justify-center border border-gray-700 shadow-inner">
+                <div className="bg-slate-50 dark:bg-white rounded-xl overflow-hidden aspect-[86/54] flex items-center justify-center border border-slate-200 dark:border-slate-700 shadow-inner">
                   {frontDataUrl ? (
                     <img
                       src={frontDataUrl}
@@ -224,41 +255,62 @@ export function CenterWorkspace({
                       className="w-full h-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs text-gray-400">Processing...</span>
+                    <span className="text-xs text-slate-400">Processing...</span>
                   )}
                 </div>
               </div>
 
-              {/* Back Preview Pane */}
-              <div className="bg-gray-900/80 border border-gray-800 rounded-2xl p-4 space-y-3 shadow-xl">
-                <div className="flex items-center justify-between">
+              {/* Back Side Card */}
+              <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-500/40 text-[10px] font-black uppercase text-sky-300">
-                      Back Preview
+                    <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/10 dark:bg-cyan-500/20 border border-cyan-500/30 text-[10px] font-black uppercase text-cyan-700 dark:text-cyan-300">
+                      Back Side
                     </span>
-                    <span className="text-[10px] text-gray-500 font-mono">
+                    <span className="text-[10px] text-slate-500 font-mono">
                       {backRot}°
                     </span>
+                    {selectedTemplate && (
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        • {selectedTemplate.card.w}×{selectedTemplate.card.h}mm
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => onRotateSide('back')}
-                      className="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-[10px] font-bold text-gray-200 flex items-center gap-1"
+                      title="Rotate 90°"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
                     >
                       <RotateCw className="w-3 h-3" /> Rotate
                     </button>
                     <button
                       onClick={() => onOpenReCrop('back')}
-                      className="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-sky-600/20 hover:text-sky-300 text-[10px] font-bold text-gray-200 flex items-center gap-1"
+                      title="Manual Re-Crop"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/15 hover:text-cyan-700 dark:hover:text-cyan-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
                     >
                       <Crop className="w-3 h-3" /> Re-Crop
+                    </button>
+                    <button
+                      onClick={() => onResetSide('back')}
+                      title="Reset Back Rotation & Crop"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reset
+                    </button>
+                    <button
+                      onClick={onOpenEnhancements}
+                      title="Open Image Enhancements"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/15 hover:text-cyan-700 dark:hover:text-cyan-300 text-[10px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" /> Enhance
                     </button>
                     {backDataUrl && (
                       <button
                         onClick={() =>
-                          setZoomImg({ label: 'Back Preview', src: backDataUrl })
+                          setZoomImg({ label: 'Back Side', src: backDataUrl })
                         }
-                        className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300"
+                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                         title="Zoom Inspect"
                       >
                         <Maximize2 className="w-3.5 h-3.5" />
@@ -267,9 +319,9 @@ export function CenterWorkspace({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl overflow-hidden aspect-[86/54] flex items-center justify-center border border-gray-700 shadow-inner">
+                <div className="bg-slate-50 dark:bg-white rounded-xl overflow-hidden aspect-[86/54] flex items-center justify-center border border-slate-200 dark:border-slate-700 shadow-inner">
                   {mode === 'photo' ? (
-                    <div className="text-center p-4 text-gray-500 text-xs">
+                    <div className="text-center p-4 text-slate-500 text-xs">
                       Photo Print Mode uses Front image across sheet slots.
                     </div>
                   ) : backDataUrl ? (
@@ -279,26 +331,27 @@ export function CenterWorkspace({
                       className="w-full h-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs text-gray-400">No Back Crop</span>
+                    <span className="text-xs text-slate-400">No Back Crop</span>
                   )}
                 </div>
               </div>
             </div>
 
             {/* Action Footer */}
-            <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs text-gray-300">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xs dark:shadow-none">
+              <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
-                  Output locked to <strong>300 DPI</strong> precision scaling. Add to Sheet
-                  to combine multiple cards, or click <strong>PRINT</strong> in the top bar.
+                  Output locked to <strong>300 DPI</strong> precision scaling. Add to
+                  Sheet to batch multiple cards, or click <strong>PRINT</strong> in the
+                  top bar.
                 </span>
               </div>
 
               <button
                 onClick={onAddToSheet}
                 disabled={!frontDataUrl}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-indigo-950/50 transition-all"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md shadow-indigo-950/20 transition-all"
               >
                 <Layers className="w-4 h-4" /> Add to Sheet
               </button>
@@ -317,7 +370,7 @@ export function CenterWorkspace({
               <span>{zoomImg.label} — 300 DPI Inspection</span>
               <button
                 onClick={() => setZoomImg(null)}
-                className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700"
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -325,7 +378,7 @@ export function CenterWorkspace({
             <img
               src={zoomImg.src}
               alt={zoomImg.label}
-              className="max-h-[80vh] w-auto rounded-xl bg-white shadow-2xl border border-gray-700"
+              className="max-h-[80vh] w-auto rounded-xl bg-white shadow-2xl border border-slate-700"
             />
           </div>
         </div>
