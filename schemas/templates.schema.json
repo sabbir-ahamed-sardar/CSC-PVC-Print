@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.csc-pvc-print/schemas/templates.schema.json",
+  "title": "CardPrintTemplate",
+  "description": "Offline-first card extraction and print layout template specification derived via architectural inspection.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "card",
+    "paper",
+    "layout",
+    "cropFront",
+    "cropBack",
+    "referenceWidth",
+    "referenceHeight",
+    "isOfficial",
+    "source"
+  ],
+  "properties": {
+    "id": {
+      "type": ["string", "number"],
+      "description": "Unique template identifier (numeric timestamp ID or string slug)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable uppercase template name (e.g., 'AYUSHMAN CARD 1 PAGE', 'COLOR AADHAAR CARD', 'VOTER CARD')."
+    },
+    "category": {
+      "type": "string",
+      "enum": ["aadhaar", "health", "pan", "voter", "ration", "driving_license", "vehicle_rc", "labour_agri", "identity", "custom"],
+      "description": "Local organizational category for searchable library filtering."
+    },
+    "isOfficial": {
+      "type": "boolean",
+      "description": "True for built-in library templates; false for user-created designs."
+    },
+    "isFavorite": {
+      "type": "boolean",
+      "default": false,
+      "description": "Local star-pinning state for the Favorites Design tab."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["local-builtin", "user", "manual", "imported"],
+      "description": "Provenance of the template in offline storage."
+    },
+    "card": {
+      "type": "object",
+      "required": ["w", "h"],
+      "description": "Physical finished card dimensions in millimeters (CR80 standard: 86 x 54 mm).",
+      "properties": {
+        "w": { "type": "number", "default": 86, "minimum": 10, "maximum": 300 },
+        "h": { "type": "number", "default": 54, "minimum": 10, "maximum": 300 }
+      }
+    },
+    "paper": {
+      "type": "object",
+      "required": ["w", "h"],
+      "description": "Default target sheet dimensions in millimeters (e.g. 4x6 in = 101.6 x 152.4 mm, A4 = 210 x 297 mm).",
+      "properties": {
+        "w": { "type": "number", "default": 101.6, "minimum": 20, "maximum": 500 },
+        "h": { "type": "number", "default": 152.4, "minimum": 20, "maximum": 500 }
+      }
+    },
+    "referenceWidth": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Raster pixel width of the reference document (e.g., 2480 at 300 DPI A4, 4760/4896 at ~576-600 DPI A4, or 9520/9792 for 2-page horizontal stitch)."
+    },
+    "referenceHeight": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Raster pixel height of the reference document."
+    },
+    "pdfPipeline": {
+      "type": "object",
+      "description": "PDF rasterization and multi-page composition parameters.",
+      "properties": {
+        "baseScale": { "type": "number", "default": 4.166, "description": "300 DPI / 72 pt = 4.1667 scale factor." },
+        "nonAadhaarMaxWidthPx": { "type": "integer", "default": 3500, "description": "Width cap for non-Aadhaar PDFs before clamping scale between 1.0 and 4.166." },
+        "maxPagesComposite": { "type": "integer", "default": 2, "minimum": 1, "maximum": 2 },
+        "stitchDirection": {
+          "type": "string",
+          "enum": ["horizontal", "vertical", "auto"],
+          "default": "auto",
+          "description": "2-page PDFs & Aadhaar stitch horizontally side-by-side; single-page or vertical documents stack vertically."
+        },
+        "outputCardDpi": { "type": "integer", "default": 300, "description": "Output card canvas DPI (86x54mm -> 1016x638 px)." }
+      }
+    },
+    "cropFront": { "$ref": "#/$defs/PixelBox" },
+    "cropBack": { "$ref": "#/$defs/PixelBox" },
+    "relCropFront": { "$ref": "#/$defs/RelativeBox" },
+    "relCropBack": { "$ref": "#/$defs/RelativeBox" },
+    "cropFrontRotation": { "type": "integer", "enum": [0, 90, 180, 270], "default": 0 },
+    "cropBackRotation": { "type": "integer", "enum": [0, 90, 180, 270], "default": 0 },
+    "layout": {
+      "type": "object",
+      "description": "Per-template card composition, per-side placement, tone, and bleed defaults.",
+      "properties": {
+        "fx": { "type": "number", "default": 10 },
+        "fy": { "type": "number", "default": 10 },
+        "bx": { "type": "number", "default": 10 },
+        "by": { "type": "number", "default": 70 },
+        "rotF": { "type": "integer", "enum": [0, 90, 180, 270], "default": 0 },
+        "rotB": { "type": "integer", "enum": [0, 90, 180, 270], "default": 0 },
+        "bleed": { "type": "number", "default": 0, "minimum": 0, "maximum": 5 },
+        "innerBleed": { "type": "number", "default": 0, "minimum": 0, "maximum": 5 },
+        "contrast": { "type": "number", "default": 0, "minimum": -100, "maximum": 100 },
+        "brightness": { "type": "number", "default": 100, "minimum": 50, "maximum": 150 },
+        "saturation": { "type": "number", "default": 100, "minimum": 0, "maximum": 200 },
+        "multiply": { "type": "boolean", "default": false },
+        "featherF": { "type": "number", "default": 0, "minimum": 0 },
+        "featherB": { "type": "number", "default": 0, "minimum": 0 },
+        "fImgOffX": { "type": "number", "default": 0 },
+        "fImgOffY": { "type": "number", "default": 0 },
+        "fImgScale": { "type": "number", "default": 1 },
+        "bImgOffX": { "type": "number", "default": 0 },
+        "bImgOffY": { "type": "number", "default": 0 },
+        "bImgScale": { "type": "number", "default": 1 },
+        "bgFront": { "type": ["string", "null"], "default": null },
+        "bgBack": { "type": ["string", "null"], "default": null },
+        "bgFillsF": { "type": "array", "items": { "$ref": "#/$defs/PixelBox" }, "default": [] },
+        "bgFillsB": { "type": "array", "items": { "$ref": "#/$defs/PixelBox" }, "default": [] },
+        "printSettings": {
+          "type": "object",
+          "properties": {
+            "contentScale": { "type": "number", "default": 1, "minimum": 0.5, "maximum": 1.5 },
+            "bleedMM": { "type": "number", "default": 0, "minimum": 0, "maximum": 5 },
+            "showGuides": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "adjustments": {
+      "type": "array",
+      "description": "Pre-crop or post-crop region adjustments (fill masks, localized levels).",
+      "items": {
+        "type": "object",
+        "required": ["type", "rel"],
+        "properties": {
+          "type": { "type": "string", "enum": ["fill", "levels"] },
+          "side": { "type": "string", "enum": ["front", "back"] },
+          "color": { "type": "string" },
+          "rel": { "$ref": "#/$defs/RelativeBox" },
+          "levels": {
+            "type": "object",
+            "properties": {
+              "blk": { "type": "integer", "minimum": 0, "maximum": 127, "default": 0 },
+              "wht": { "type": "integer", "minimum": 128, "maximum": 255, "default": 255 },
+              "gam": { "type": "number", "minimum": 0.1, "maximum": 3.0, "default": 1.0 }
+            }
+          }
+        }
+      }
+    },
+    "patches": {
+      "type": "array",
+      "description": "Sub-region relocations from source coordinates (rel) to card-relative target coordinates (relTarget).",
+      "items": {
+        "type": "object",
+        "required": ["id", "rel", "relTarget"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "side": { "type": "string", "enum": ["front", "back"] },
+          "rel": { "$ref": "#/$defs/RelativeBox" },
+          "relTarget": { "$ref": "#/$defs/RelativeBox" },
+          "abs": { "$ref": "#/$defs/PixelBox" }
+        }
+      }
+    },
+    "staticAssets": {
+      "type": "array",
+      "description": "Optional static overlay regions on the card.",
+      "items": { "type": "object" }
+    },
+    "photoZone": {
+      "type": ["object", "null"],
+      "description": "Protected portrait bounding box excluded from document contrast/levels LUT.",
+      "properties": {
+        "rel": { "$ref": "#/$defs/RelativeBox" },
+        "relTarget": { "$ref": "#/$defs/RelativeBox" }
+      }
+    }
+  },
+  "$defs": {
+    "PixelBox": {
+      "type": "object",
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "minimum": 0 },
+        "h": { "type": "number", "minimum": 0 }
+      }
+    },
+    "RelativeBox": {
+      "type": "object",
+      "required": ["rx", "ry", "rw", "rh"],
+      "description": "Resolution-independent normalized coordinates in [0, 1] relative to referenceWidth and referenceHeight.",
+      "properties": {
+        "rx": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ry": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rw": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rh": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

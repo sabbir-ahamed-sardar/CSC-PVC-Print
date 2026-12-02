@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.csc-pvc-print/schemas/printers.schema.json",
+  "title": "PrinterProfilesAndCalibration",
+  "description": "Offline printer media profiles, millimeter sheet slot geometry, and print calibration parameter bounds.",
+  "type": "object",
+  "required": ["profiles", "calibrationRanges", "printModes"],
+  "properties": {
+    "printModes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["both", "front_only", "back_only"]
+      }
+    },
+    "calibrationRanges": {
+      "type": "object",
+      "required": [
+        "microAlignmentMM",
+        "cardZoomScale",
+        "extraBleedMM",
+        "topMarginMM",
+        "cardGapMM",
+        "levels",
+        "imageAdjustments"
+      ],
+      "properties": {
+        "microAlignmentMM": {
+          "type": "object",
+          "description": "X and Y micro-nudge offset applied in millimeters to all card slots on the sheet.",
+          "properties": {
+            "step": { "type": "number", "const": 0.1 },
+            "min": { "type": "number", "default": -25.0 },
+            "max": { "type": "number", "default": 25.0 },
+            "defaultX": { "type": "number", "const": 0.0 },
+            "defaultY": { "type": "number", "const": 0.0 },
+            "unit": { "type": "string", "const": "mm" }
+          }
+        },
+        "cardZoomScale": {
+          "type": "object",
+          "description": "Global card scale multiplier displayed as 80% to 120%.",
+          "properties": {
+            "min": { "type": "number", "const": 0.8 },
+            "max": { "type": "number", "const": 1.2 },
+            "step": { "type": "number", "const": 0.01 },
+            "default": { "type": "number", "const": 1.0 },
+            "displayUnit": { "type": "string", "const": "%" }
+          }
+        },
+        "extraBleedMM": {
+          "type": "object",
+          "description": "Edge-extension bleed border added around each card on PVC/Easy Card media (forced 0 on Epson L8050).",
+          "properties": {
+            "min": { "type": "number", "const": 0.0 },
+            "max": { "type": "number", "const": 5.0 },
+            "step": { "type": "number", "const": 0.1 },
+            "defaultPvc": { "type": "number", "const": 1.5 },
+            "defaultEasyCard": { "type": "number", "const": 0.5 },
+            "defaultNormal": { "type": "number", "const": 0.0 },
+            "unit": { "type": "string", "const": "mm" }
+          }
+        },
+        "topMarginMM": {
+          "type": "object",
+          "description": "Top offset adjustment for Normal Paper A4 and 4x6 layouts.",
+          "properties": {
+            "min": { "type": "number", "default": -20 },
+            "max": { "type": "number", "default": 50 },
+            "step": { "type": "number", "const": 1 },
+            "default": { "type": "number", "const": 0 },
+            "unit": { "type": "string", "const": "mm" }
+          }
+        },
+        "cardGapMM": {
+          "type": "object",
+          "description": "Vertical and horizontal spacing delta between cards on A4/4x6 sheets.",
+          "properties": {
+            "min": { "type": "number", "default": -10 },
+            "max": { "type": "number", "default": 30 },
+            "step": { "type": "number", "const": 1 },
+            "defaultV": { "type": "number", "const": 0 },
+            "defaultH": { "type": "number", "const": 0 },
+            "unit": { "type": "string", "const": "mm" }
+          }
+        },
+        "levels": {
+          "type": "object",
+          "description": "Per-pixel tonal levels LUT excluding photoZone portrait regions.",
+          "properties": {
+            "shadows": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string", "const": "blk" },
+                "min": { "type": "integer", "const": 0 },
+                "max": { "type": "integer", "const": 127 },
+                "step": { "type": "integer", "const": 1 },
+                "default": { "type": "integer", "const": 0 }
+              }
+            },
+            "highlights": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string", "const": "wht" },
+                "min": { "type": "integer", "const": 128 },
+                "max": { "type": "integer", "const": 255 },
+                "step": { "type": "integer", "const": 1 },
+                "default": { "type": "integer", "const": 255 }
+              }
+            },
+            "midtones": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string", "const": "gam" },
+                "min": { "type": "number", "const": 0.1 },
+                "max": { "type": "number", "const": 3.0 },
+                "step": { "type": "number", "const": 0.05 },
+                "default": { "type": "number", "const": 1.0 }
+              }
+            }
+          }
+        },
+        "imageAdjustments": {
+          "type": "object",
+          "description": "Pre-print card/photo image adjustments and text sharpening.",
+          "properties": {
+            "brightness": { "type": "object", "properties": { "min": { "const": 50 }, "max": { "const": 150 }, "step": { "const": 1 }, "default": { "const": 100 }, "unit": { "const": "%" } } },
+            "contrast": { "type": "object", "properties": { "min": { "const": 50 }, "max": { "const": 150 }, "step": { "const": 1 }, "default": { "const": 100 }, "unit": { "const": "%" } } },
+            "saturation": { "type": "object", "properties": { "min": { "const": 0 }, "max": { "const": 200 }, "step": { "const": 1 }, "default": { "const": 100 }, "unit": { "const": "%" } } },
+            "temperature": { "type": "object", "properties": { "min": { "const": -100 }, "max": { "const": 100 }, "step": { "const": 1 }, "default": { "const": 0 } } },
+            "sharpness": { "type": "object", "properties": { "min": { "const": -100 }, "max": { "const": 100 }, "step": { "const": 1 }, "default": { "const": 0 }, "method": { "const": "3x3 convolution kernel [-k,-k,-k,-k,1+8k,-k,-k,-k,-k]" } } },
+            "textBoldLevel": { "type": "string", "enum": ["none", "normal", "bold", "extra"], "default": "none" }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "paperWidthMM", "paperHeightMM", "cardWidthMM", "cardHeightMM", "itemsPerSheet", "sheetArrangement", "driverRecommendations", "slots"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "paperWidthMM": { "type": "number" },
+          "paperHeightMM": { "type": "number" },
+          "pageSizeCss": { "type": "string" },
+          "cardWidthMM": { "type": "number" },
+          "cardHeightMM": { "type": "number" },
+          "itemsPerSheet": { "type": "integer", "minimum": 1 },
+          "sheetArrangement": {
+            "type": "string",
+            "enum": ["separate_front_back_mirrored_cols", "separate_front_back", "same_sheet_side_by_side", "same_sheet_stacked_back_180"]
+          },
+          "supportsExtraBleed": { "type": "boolean" },
+          "defaultBleedMM": { "type": "number" },
+          "defaultRotationFront": { "type": "integer", "enum": [0, 90, 180, 270] },
+          "defaultRotationBack": { "type": "integer", "enum": [0, 90, 180, 270] },
+          "driverRecommendations": {
+            "type": "object",
+            "properties": {
+              "paperSize": { "type": "string" },
+              "paperSource": { "type": "string" },
+              "paperType": { "type": "string" },
+              "orientation": { "type": "string" },
+              "quality": { "type": "string" },
+              "borderless": { "type": "string" }
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "xMM": { "type": "number" },
+                "yMM": { "type": "number" },
+                "backXMM": { "type": "number" },
+                "backYMM": { "type": "number" },
+                "wrapperWidthMM": { "type": "number" },
+                "wrapperHeightMM": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
