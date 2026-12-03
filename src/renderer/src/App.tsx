@@ -109,6 +109,11 @@ export function App() {
   const [aadhaarLanguage, setAadhaarLanguage] = useState<AadhaarLanguage>('bengali')
   const [showAadhaarMobile, setShowAadhaarMobile] = useState(true)
   const [showAadhaarBorder, setShowAadhaarBorder] = useState(true)
+  const [fontsReady, setFontsReady] = useState(false)
+
+  useEffect(() => {
+    document.fonts?.ready.then(() => setFontsReady(true)).catch(() => setFontsReady(true))
+  }, [])
 
   const [frontDataUrl, setFrontDataUrl] = useState('')
   const [backDataUrl, setBackDataUrl] = useState('')
@@ -361,6 +366,7 @@ export function App() {
     aadhaarLanguage,
     showAadhaarMobile,
     showAadhaarBorder,
+    fontsReady,
     mode,
     selectedTemplate,
     frontOverrideCrop,

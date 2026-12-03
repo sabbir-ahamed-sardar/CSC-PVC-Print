@@ -90,6 +90,7 @@ export function parseAadhaarText(
   let nameEnglish = ''
   let nameLocal = ''
   let address = ''
+  let addressLocal = ''
 
   if (pdfLines.length > 0) {
     // 7a. Front-card left-half lines (bottom ~35% of page)
@@ -124,27 +125,40 @@ export function parseAadhaarText(
       }
     }
 
-    // 7c. Back-card right-half Address block (bottom ~35% of page)
+    // 7c. Back-card right-half Address block (both Local & English)
     const backRightLines = pdfLines.filter(
       (l) => l.x >= l.pageW * 0.48 && l.y < l.pageH * 0.36
     )
-    const addrStartIdx = backRightLines.findIndex((l) =>
-      /(?:Address|ঠিকানা|पता)\s*:/i.test(l.text)
+    const localAddrIdx = backRightLines.findIndex((l) =>
+      /(?:ঠিকানা|पता)\s*:/i.test(l.text)
     )
-    if (addrStartIdx !== -1) {
+    const engAddrIdx = backRightLines.findIndex((l) => /\bAddress\s*:/i.test(l.text))
+
+    const collectAddress = (startIdx: number, stopAtEng: boolean): string => {
+      if (startIdx === -1) return ''
       const collected: string[] = []
-      for (let i = addrStartIdx; i < backRightLines.length; i++) {
+      for (let i = startIdx; i < backRightLines.length; i++) {
+        if (stopAtEng && i > startIdx && /\bAddress\s*:/i.test(backRightLines[i].text)) {
+          break
+        }
         const lineText = backRightLines[i].text
           .replace(/(?:Address|ঠিকানা|पता)\s*:\s*/gi, '')
           .trim()
         if (!lineText) continue
         if (/\b\d{4}\s\d{4}\s\d{4}\b/.test(lineText) || /^VID\b/i.test(lineText)) break
         collected.push(lineText)
-        if (/\b\d{6}\b/.test(lineText)) break
+        if (/(?:\b\d{6}\b|[০-৯]{6}|[०-९]{6})/.test(lineText)) break
       }
-      if (collected.length > 0) {
-        address = collected.join(', ').replace(/,\s*,/g, ', ').trim()
-      }
+      return collected.join(', ').replace(/,\s*,/g, ', ').trim()
+    }
+
+    if (localAddrIdx !== -1 && localAddrIdx !== engAddrIdx) {
+      addressLocal = collectAddress(localAddrIdx, true)
+    }
+    if (engAddrIdx !== -1) {
+      address = collectAddress(engAddrIdx, false)
+    } else if (localAddrIdx !== -1) {
+      address = collectAddress(localAddrIdx, false)
     }
   }
 
@@ -189,6 +203,7 @@ export function parseAadhaarText(
     gender,
     mobile,
     address,
+    addressLocal,
     issueDate
   }
 }

@@ -10,7 +10,8 @@ export interface AadhaarRenderOptions {
 
 const CARD_W = 1016 // 86mm at 300 DPI
 const CARD_H = 638 // 54mm at 300 DPI
-const INDIC_FONT = '"Nirmala UI", "Noto Sans Bengali", "Hind Siliguri", "Vrinda", "Segoe UI", sans-serif'
+const INDIC_FONT =
+  '"Nirmala UI", "Roboto", "Inter", "Arimo", "Noto Sans Bengali", "Vrinda", sans-serif'
 
 interface LangStrings {
   govtLocal: string
@@ -466,17 +467,18 @@ export function renderColorAadhaarPair(
     bCtx.font = `bold 22px ${INDIC_FONT}`
     bCtx.fillText(lang.addrLabel, 48, 126)
 
-    bCtx.font = `600 20px ${INDIC_FONT}`
+    bCtx.font = `600 19px ${INDIC_FONT}`
     bCtx.fillStyle = '#1e293b'
-    wrapText(
-      bCtx,
-      parsed.address || 'Address extracted from UIDAI e-Aadhaar',
-      48,
-      162,
-      496,
-      31,
-      7
-    )
+    const combinedAddr =
+      parsed.addressLocal && parsed.address && parsed.addressLocal !== parsed.address
+        ? `${parsed.addressLocal}\n${parsed.address}`
+        : parsed.address || parsed.addressLocal || 'Address extracted from UIDAI e-Aadhaar'
+    const addrBlocks = combinedAddr.split('\n')
+    let currAddrY = 160
+    for (const block of addrBlocks) {
+      wrapText(bCtx, block, 48, currAddrY, 496, 28, 4)
+      currAddrY += 116
+    }
 
     // High-Res QR Code with crisp white quiet zone
     const qrSize = 320

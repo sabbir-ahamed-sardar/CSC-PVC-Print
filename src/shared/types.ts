@@ -14,6 +14,7 @@ export interface AadhaarParsedData {
   gender: string
   mobile: string
   address: string
+  addressLocal?: string
   issueDate: string
 }
 
