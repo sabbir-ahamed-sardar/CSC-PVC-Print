@@ -35,6 +35,14 @@ export class PdfPasswordRequiredError extends Error {
   }
 }
 
+export interface PdfTextLine {
+  text: string
+  x: number
+  y: number
+  pageW: number
+  pageH: number
+}
+
 export interface LoadedDocumentSource {
   fileName: string
   mimeType: string
@@ -44,6 +52,7 @@ export interface LoadedDocumentSource {
   renderScale: number
   isHorizontalStitch: boolean
   extractedText: string
+  pdfLines: PdfTextLine[]
   masterCanvas: HTMLCanvasElement
   previewDataUrl: string
   width: number
@@ -107,6 +116,7 @@ export async function loadImageFileToCanvas(file: File): Promise<LoadedDocumentS
     renderScale: 1,
     isHorizontalStitch: canvas.width > canvas.height * 1.35,
     extractedText: '',
+    pdfLines: [],
     masterCanvas: canvas,
     previewDataUrl: canvas.toDataURL('image/png'),
     width: canvas.width,
@@ -231,6 +241,35 @@ export async function loadPdfFileToCanvas(
       .join(' ')
       .trim()
 
+    // Build Y-grouped, top-to-bottom sorted lines from Page 1 for accurate structured parsing
+    const baseVp = page1.getViewport({ scale: 1 })
+    const rawItems: { str: string; x: number; y: number }[] = []
+    for (const item of text1.items) {
+      if ('str' in item && item.str.trim()) {
+        const tx = item.transform
+        rawItems.push({ str: item.str.trim(), x: tx[4], y: tx[5] })
+      }
+    }
+    rawItems.sort((a, b) => b.y - a.y || a.x - b.x)
+
+    const pdfLines: PdfTextLine[] = []
+    for (const it of rawItems) {
+      const existing = pdfLines.find(
+        (line) => Math.abs(line.y - it.y) <= 3.5 && Math.abs(line.x - it.x) < 260
+      )
+      if (existing) {
+        existing.text = `${existing.text} ${it.str}`.trim()
+      } else {
+        pdfLines.push({
+          text: it.str,
+          x: it.x,
+          y: it.y,
+          pageW: baseVp.width,
+          pageH: baseVp.height
+        })
+      }
+    }
+
     return {
       fileName: file.name,
       mimeType: 'application/pdf',
@@ -240,6 +279,7 @@ export async function loadPdfFileToCanvas(
       renderScale,
       isHorizontalStitch: isHorizontal,
       extractedText,
+      pdfLines,
       masterCanvas,
       previewDataUrl: masterCanvas.toDataURL('image/png'),
       width: masterCanvas.width,

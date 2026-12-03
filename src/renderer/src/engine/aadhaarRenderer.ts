@@ -75,20 +75,41 @@ const LANG_MAP: Record<AadhaarLanguage, LangStrings> = {
 }
 
 function drawSecurityBackground(ctx: CanvasRenderingContext2D, isChild?: boolean): void {
-  ctx.fillStyle = '#ffffff'
+  // Textured warm cream/ivory security base matching official Color Aadhaar PVC print
+  const grad = ctx.createLinearGradient(0, 0, CARD_W, CARD_H)
+  if (isChild) {
+    grad.addColorStop(0, '#f4f9ff')
+    grad.addColorStop(0.5, '#eaf4ff')
+    grad.addColorStop(1, '#e0efff')
+  } else {
+    grad.addColorStop(0, '#fffdf5')
+    grad.addColorStop(0.5, '#fef8e4')
+    grad.addColorStop(1, '#fdf1cd')
+  }
+  ctx.fillStyle = grad
   ctx.fillRect(0, 0, CARD_W, CARD_H)
 
-  // Subtle guilloche security wave pattern
+  // Subtle dual-phase guilloche security wave pattern
   ctx.save()
-  ctx.strokeStyle = isChild ? 'rgba(59, 130, 246, 0.06)' : 'rgba(220, 38, 38, 0.045)'
-  ctx.lineWidth = 1.2
-  for (let y = 110; y < CARD_H - 60; y += 16) {
+  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.065)' : 'rgba(220, 38, 38, 0.055)'
+  ctx.lineWidth = 1.1
+  for (let y = 104; y < CARD_H - 64; y += 13) {
     ctx.beginPath()
-    for (let x = 0; x <= CARD_W; x += 24) {
-      const wave = Math.sin((x + y * 1.3) * 0.025) * 6
+    for (let x = 0; x <= CARD_W; x += 20) {
+      const wave =
+        Math.sin((x + y * 1.4) * 0.028) * 5.5 + Math.cos((x - y) * 0.015) * 2.5
       if (x === 0) ctx.moveTo(x, y + wave)
       else ctx.lineTo(x, y + wave)
     }
+    ctx.stroke()
+  }
+
+  // Center watermark rosette
+  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.04)' : 'rgba(217, 119, 6, 0.05)'
+  ctx.lineWidth = 1.5
+  for (let r = 60; r <= 180; r += 24) {
+    ctx.beginPath()
+    ctx.arc(CARD_W / 2, CARD_H / 2 + 12, r, 0, Math.PI * 2)
     ctx.stroke()
   }
   ctx.restore()
@@ -97,11 +118,10 @@ function drawSecurityBackground(ctx: CanvasRenderingContext2D, isChild?: boolean
 function drawAshokaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
   ctx.save()
   ctx.translate(cx, cy)
-  ctx.strokeStyle = '#1e293b'
-  ctx.fillStyle = '#1e293b'
-  ctx.lineWidth = 2.2
+  ctx.strokeStyle = '#92400e'
+  ctx.fillStyle = '#92400e'
+  ctx.lineWidth = 2.1
 
-  // Outer Ashoka Chakra / Emblem crest
   ctx.beginPath()
   ctx.arc(0, -6, 22, 0, Math.PI * 2)
   ctx.stroke()
@@ -117,6 +137,7 @@ function drawAshokaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number)
     ctx.stroke()
   }
 
+  ctx.fillStyle = '#1e293b'
   ctx.font = 'bold 10px sans-serif'
   ctx.textAlign = 'center'
   ctx.fillText('सत्यमेव जयते', 0, 28)
@@ -126,7 +147,6 @@ function drawAshokaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number)
 function drawAadhaarSunLogo(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
   ctx.save()
   ctx.translate(cx, cy)
-  // Saffron sun arcs
   ctx.strokeStyle = '#ea580c'
   ctx.lineWidth = 3.2
   for (let r = 10; r <= 24; r += 7) {
@@ -134,12 +154,10 @@ function drawAadhaarSunLogo(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
     ctx.arc(0, 4, r, Math.PI * 1.05, Math.PI * 1.95)
     ctx.stroke()
   }
-  // Red center dot
   ctx.fillStyle = '#dc2626'
   ctx.beginPath()
   ctx.arc(0, 4, 4.5, 0, Math.PI * 2)
   ctx.fill()
-  // Brand wordmark
   ctx.fillStyle = '#dc2626'
   ctx.font = '900 13px sans-serif'
   ctx.textAlign = 'center'
@@ -154,19 +172,22 @@ function drawTricolorHeader(
 ): void {
   // Saffron band
   ctx.fillStyle = '#ff9933'
-  ctx.fillRect(140, 22, CARD_W - 280, 26)
+  ctx.fillRect(140, 20, CARD_W - 280, 27)
+  // White band
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(140, 47, CARD_W - 280, 8)
   // Green band
   ctx.fillStyle = '#138808'
-  ctx.fillRect(140, 56, CARD_W - 280, 24)
+  ctx.fillRect(140, 55, CARD_W - 280, 25)
 
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 17px "Segoe UI", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(topText, CARD_W / 2, 35)
+  ctx.fillText(topText, CARD_W / 2, 33.5)
 
   ctx.font = 'bold 15px "Segoe UI", sans-serif'
-  ctx.fillText(subText, CARD_W / 2, 68)
+  ctx.fillText(subText, CARD_W / 2, 67.5)
 
   drawAshokaEmblem(ctx, 82, 54)
   drawAadhaarSunLogo(ctx, CARD_W - 82, 54)
@@ -177,7 +198,6 @@ function drawTaglineFooter(
   lang: LangStrings,
   isChild?: boolean
 ): void {
-  // Red divider line
   ctx.strokeStyle = isChild ? '#2563eb' : '#dc2626'
   ctx.lineWidth = 3
   ctx.beginPath()
@@ -214,7 +234,7 @@ function wrapText(
   y: number,
   maxWidth: number,
   lineHeight: number,
-  maxLines = 6
+  maxLines = 7
 ): void {
   const words = text.split(' ')
   let line = ''
@@ -238,9 +258,6 @@ function wrapText(
   }
 }
 
-/**
- * Extracts a crisp sub-region canvas from a cropped card canvas.
- */
 function extractSubCanvas(
   src: HTMLCanvasElement,
   rx: number,
@@ -265,10 +282,6 @@ function extractSubCanvas(
   return out
 }
 
-/**
- * Renders the authentic 300 DPI Color Aadhaar Front & Back templates
- * with extracted Photo, QR Code, Demographics, Language Tagline, and SHOW MOBILE toggle.
- */
 export function renderColorAadhaarPair(
   rawFrontCrop: HTMLCanvasElement,
   rawBackCrop: HTMLCanvasElement,
@@ -277,7 +290,6 @@ export function renderColorAadhaarPair(
   const { parsed, language, showMobile, isChild } = options
   const lang = LANG_MAP[language]
 
-  // Fallback for scanned images without PDF text layer: keep cropped image + frame + tagline/mobile overlay
   if (!parsed.hasStructuredText) {
     const fOut = document.createElement('canvas')
     fOut.width = CARD_W
@@ -303,7 +315,6 @@ export function renderColorAadhaarPair(
     return { frontCanvas: fOut, backCanvas: bOut }
   }
 
-  // Extract Portrait Photo from rawFrontCrop & QR Code from rawBackCrop
   const photoCanvas = extractSubCanvas(rawFrontCrop, 0.055, 0.22, 0.245, 0.52)
   const qrCanvas = extractSubCanvas(rawBackCrop, 0.53, 0.18, 0.43, 0.66)
 
@@ -316,27 +327,41 @@ export function renderColorAadhaarPair(
     drawSecurityBackground(fCtx, isChild)
     drawTricolorHeader(fCtx, lang.govtLocal, lang.govtEn)
 
-    // Portrait Photo
-    const photoX = 56
+    // Vertical Issue/Download Date strip on left edge
+    if (parsed.issueDate) {
+      fCtx.save()
+      fCtx.translate(22, CARD_H / 2 + 10)
+      fCtx.rotate(-Math.PI / 2)
+      fCtx.fillStyle = '#475569'
+      fCtx.font = 'bold 13px "Segoe UI", sans-serif'
+      fCtx.textAlign = 'center'
+      fCtx.fillText(`Download Date: ${parsed.issueDate}`, 0, 0)
+      fCtx.restore()
+    }
+
+    // Portrait Photo with crisp white mat
+    const photoX = 58
     const photoY = 128
-    const photoW = 225
-    const photoH = 285
+    const photoW = 222
+    const photoH = 282
+    fCtx.fillStyle = '#ffffff'
+    fCtx.fillRect(photoX - 4, photoY - 4, photoW + 8, photoH + 8)
     fCtx.drawImage(photoCanvas, photoX, photoY, photoW, photoH)
-    fCtx.strokeStyle = '#cbd5e1'
+    fCtx.strokeStyle = '#94a3b8'
     fCtx.lineWidth = 1.5
-    fCtx.strokeRect(photoX, photoY, photoW, photoH)
+    fCtx.strokeRect(photoX - 4, photoY - 4, photoW + 8, photoH + 8)
 
     // Demographic Text Block
     const textX = 315
-    let textY = 148
+    let textY = 144
     fCtx.textAlign = 'left'
     fCtx.textBaseline = 'top'
     fCtx.fillStyle = '#0f172a'
 
     if (parsed.nameLocal) {
-      fCtx.font = 'bold 26px "Segoe UI", sans-serif'
+      fCtx.font = 'bold 27px "Segoe UI", sans-serif'
       fCtx.fillText(parsed.nameLocal, textX, textY)
-      textY += 38
+      textY += 39
     }
 
     if (parsed.nameEnglish) {
@@ -365,7 +390,7 @@ export function renderColorAadhaarPair(
       fCtx.fillText(`Mobile No.: ${parsed.mobile}`, textX, textY + 4)
     }
 
-    // Large Aadhaar Number
+    // Large Aadhaar Number + VID
     fCtx.textAlign = 'center'
     fCtx.fillStyle = '#0f172a'
     fCtx.font = '900 44px "Segoe UI", monospace'
@@ -379,7 +404,6 @@ export function renderColorAadhaarPair(
 
     drawTaglineFooter(fCtx, lang, isChild)
 
-    // Crisp card border
     fCtx.strokeStyle = '#cbd5e1'
     fCtx.lineWidth = 2
     fCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
@@ -394,7 +418,6 @@ export function renderColorAadhaarPair(
     drawSecurityBackground(bCtx, isChild)
     drawTricolorHeader(bCtx, lang.uidaiLocal, lang.uidaiEn)
 
-    // Address Block (Left)
     bCtx.textAlign = 'left'
     bCtx.textBaseline = 'top'
     bCtx.fillStyle = '#0f172a'
@@ -413,10 +436,12 @@ export function renderColorAadhaarPair(
       7
     )
 
-    // High-Res QR Code (Right)
-    const qrSize = 330
+    // High-Res QR Code with crisp white quiet zone
+    const qrSize = 326
     const qrX = CARD_W - qrSize - 44
     const qrY = 122
+    bCtx.fillStyle = '#ffffff'
+    bCtx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12)
     bCtx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize)
 
     // Aadhaar Number + VID
@@ -431,7 +456,6 @@ export function renderColorAadhaarPair(
       bCtx.fillText(`VID : ${parsed.vid}`, CARD_W / 2, CARD_H - 86)
     }
 
-    // Bottom UIDAI Help Strip
     bCtx.strokeStyle = '#dc2626'
     bCtx.lineWidth = 3
     bCtx.beginPath()

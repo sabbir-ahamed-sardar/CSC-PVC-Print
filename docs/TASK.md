@@ -7,9 +7,10 @@
 - [x] Update `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, and `docs/TASK.md` for Structured Data Extraction + Color Aadhaar Template Rendering
 
 ## Phase 2: Extract & Replicate Exact Color Aadhaar Template & Data Parser
-- [x] Inspect `Dizi Print Studio` source & AppData (`C:\Program Files\Dizi Print Studio` / `%APPDATA%\dizi-print-studio`) for Color Aadhaar template layout, coordinates, `mobileNumberConfig`, and `taglineConfig`
-- [x] Build `src/renderer/src/engine/aadhaarParser.ts` to extract Portrait Photo, QR Code, Name (Regional + English), DOB, Gender, Mobile No., Aadhaar Number, VID, and Address from unlocked e-Aadhaar PDFs
-- [x] Build `src/renderer/src/engine/aadhaarRenderer.ts` to render authentic 300+ DPI Color Aadhaar Front & Back cards (tricolor header, Ashoka emblem, security guilloche pattern, `"আমার আধার, আমার পরিচয়"` / Hindi / English footer)
+- [x] Inspect `Dizi Print Studio` source & AppData (`C:\Program Files\Dizi Print Studio`) for Color Aadhaar template layout, coordinates, `mobileNumberConfig`, and `taglineConfig`
+- [x] Store Color Aadhaar template metadata in `src/renderer/src/assets/templates/color-aadhaar/metadata.json`
+- [x] Upgrade `pdfLoader.ts` & `aadhaarParser.ts` with Y-sorted coordinate line grouping (`pdfLines`) to reliably extract Regional Name, English Name, DOB, Gender, Mobile No., Aadhaar Number, VID, Issue/Download Date, and Full Address
+- [x] Upgrade `aadhaarRenderer.ts` with textured cream/ivory security guilloche background, tricolor header, Ashoka emblem, Aadhaar sun logo, vertical Issue/Download Date strip, and regional footer tagline (`আমার আধার, আমার পরিচয়` / Hindi / English)
 
 ## Phase 3: Interactive Controls, Light Mode & UI Polish
 - [x] Add **`SHOW MOBILE` toggle** and **`LANGUAGE` selector** (`Bengali`, `English`, `Hindi`) above the Front/Back preview cards when Color Aadhaar is active

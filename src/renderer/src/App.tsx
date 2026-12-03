@@ -256,7 +256,10 @@ export function App() {
   }, [selectedTemplate, rawFile, loadedDoc?.isPdf, loadFileWithTemplate])
 
   const parsedAadhaar = useMemo(
-    () => (loadedDoc ? parseAadhaarText(loadedDoc.extractedText) : null),
+    () =>
+      loadedDoc
+        ? parseAadhaarText(loadedDoc.extractedText, loadedDoc.pdfLines)
+        : null,
     [loadedDoc]
   )
 

@@ -1,0 +1,47 @@
+{
+  "id": "color_aadhaar_template_v1",
+  "sourceReference": "Dizi Print Studio",
+  "dimensionsPx300Dpi": { "w": 1016, "h": 638 },
+  "dimensionsMM": { "w": 86, "h": 54 },
+  "background": {
+    "baseTop": "#fffdf5",
+    "baseMid": "#fef8e4",
+    "baseBottom": "#fdf2d0",
+    "guillocheStroke": "rgba(220, 38, 38, 0.055)",
+    "childGuillocheStroke": "rgba(37, 99, 235, 0.065)"
+  },
+  "header": {
+    "saffron": "#ff9933",
+    "green": "#138808",
+    "dividerRed": "#dc2626"
+  },
+  "languages": {
+    "bengali": {
+      "govtLocal": "ভারত সরকার",
+      "govtEn": "Government of India",
+      "uidaiLocal": "ভারতীয় বিশিষ্ট পরিচয় কর্তৃপক্ষ",
+      "uidaiEn": "Unique Identification Authority of India",
+      "taglinePre": "আমার ",
+      "taglineMid": "আধার",
+      "taglinePost": ", আমার পরিচয়"
+    },
+    "hindi": {
+      "govtLocal": "भारत सरकार",
+      "govtEn": "Government of India",
+      "uidaiLocal": "भारतीय विशिष्ट पहचान प्राधिकरण",
+      "uidaiEn": "Unique Identification Authority of India",
+      "taglinePre": "मेरा ",
+      "taglineMid": "आधार",
+      "taglinePost": ", मेरी पहचान"
+    },
+    "english": {
+      "govtLocal": "भारत सरकार",
+      "govtEn": "Government of India",
+      "uidaiLocal": "Unique Identification Authority of India",
+      "uidaiEn": "Government of India",
+      "taglinePre": "My ",
+      "taglineMid": "Aadhaar",
+      "taglinePost": ", My Identity"
+    }
+  }
+}
