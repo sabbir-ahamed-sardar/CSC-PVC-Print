@@ -4,11 +4,13 @@ export interface AadhaarRenderOptions {
   parsed: AadhaarParsedData
   language: AadhaarLanguage
   showMobile: boolean
+  showBorder: boolean
   isChild?: boolean
 }
 
 const CARD_W = 1016 // 86mm at 300 DPI
 const CARD_H = 638 // 54mm at 300 DPI
+const INDIC_FONT = '"Nirmala UI", "Noto Sans Bengali", "Hind Siliguri", "Vrinda", "Segoe UI", sans-serif'
 
 interface LangStrings {
   govtLocal: string
@@ -17,6 +19,7 @@ interface LangStrings {
   uidaiEn: string
   dobLabel: string
   addrLabel: string
+  disclaimer: string
   taglinePre: string
   taglineMid: string
   taglinePost: string
@@ -31,6 +34,7 @@ const LANG_MAP: Record<AadhaarLanguage, LangStrings> = {
     uidaiEn: 'Unique Identification Authority of India',
     dobLabel: 'জন্ম তারিখ / DOB:',
     addrLabel: 'ঠিকানা / Address:',
+    disclaimer: 'আধার পরিচয়পত্রের প্রমাণ, নাগরিকত্ব বা জন্ম তারিখের নয়।',
     taglinePre: 'আমার ',
     taglineMid: 'আধার',
     taglinePost: ', আমার পরিচয়',
@@ -47,6 +51,7 @@ const LANG_MAP: Record<AadhaarLanguage, LangStrings> = {
     uidaiEn: 'Unique Identification Authority of India',
     dobLabel: 'जन्म तिथि / DOB:',
     addrLabel: 'पता / Address:',
+    disclaimer: 'आधार पहचान का प्रमाण है, नागरिकता या जन्म तिथि का नहीं।',
     taglinePre: 'मेरा ',
     taglineMid: 'आधार',
     taglinePost: ', मेरी पहचान',
@@ -63,6 +68,7 @@ const LANG_MAP: Record<AadhaarLanguage, LangStrings> = {
     uidaiEn: 'Government of India',
     dobLabel: 'DOB:',
     addrLabel: 'Address:',
+    disclaimer: 'Aadhaar is proof of identity, not of citizenship or date of birth.',
     taglinePre: 'My ',
     taglineMid: 'Aadhaar',
     taglinePost: ', My Identity',
@@ -74,43 +80,61 @@ const LANG_MAP: Record<AadhaarLanguage, LangStrings> = {
   }
 }
 
-function drawSecurityBackground(ctx: CanvasRenderingContext2D, isChild?: boolean): void {
-  // Textured warm cream/ivory security base matching official Color Aadhaar PVC print
+function drawSecurityBackground(
+  ctx: CanvasRenderingContext2D,
+  showBorder: boolean,
+  isChild?: boolean
+): void {
+  // Rich textured golden-cream / tri-color security base matching official Color Aadhaar
   const grad = ctx.createLinearGradient(0, 0, CARD_W, CARD_H)
   if (isChild) {
-    grad.addColorStop(0, '#f4f9ff')
-    grad.addColorStop(0.5, '#eaf4ff')
-    grad.addColorStop(1, '#e0efff')
+    grad.addColorStop(0, '#f0f7ff')
+    grad.addColorStop(0.5, '#e2efff')
+    grad.addColorStop(1, '#d6e9ff')
   } else {
-    grad.addColorStop(0, '#fffdf5')
-    grad.addColorStop(0.5, '#fef8e4')
-    grad.addColorStop(1, '#fdf1cd')
+    grad.addColorStop(0, '#fff9e6')
+    grad.addColorStop(0.5, '#fef3c7')
+    grad.addColorStop(1, '#fde68a')
   }
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, CARD_W, CARD_H)
 
-  // Subtle dual-phase guilloche security wave pattern
+  // Soft white inner security field for crisp text legibility
+  ctx.fillStyle = isChild ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.78)'
+  ctx.fillRect(14, 14, CARD_W - 28, CARD_H - 28)
+
+  // Dual-phase guilloche security wave pattern
   ctx.save()
-  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.065)' : 'rgba(220, 38, 38, 0.055)'
-  ctx.lineWidth = 1.1
-  for (let y = 104; y < CARD_H - 64; y += 13) {
+  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.08)' : 'rgba(217, 119, 6, 0.085)'
+  ctx.lineWidth = 1.15
+  for (let y = 96; y < CARD_H - 64; y += 11) {
     ctx.beginPath()
-    for (let x = 0; x <= CARD_W; x += 20) {
+    for (let x = 14; x <= CARD_W - 14; x += 18) {
       const wave =
-        Math.sin((x + y * 1.4) * 0.028) * 5.5 + Math.cos((x - y) * 0.015) * 2.5
-      if (x === 0) ctx.moveTo(x, y + wave)
+        Math.sin((x + y * 1.4) * 0.03) * 5.5 + Math.cos((x - y) * 0.016) * 2.5
+      if (x === 14) ctx.moveTo(x, y + wave)
       else ctx.lineTo(x, y + wave)
     }
     ctx.stroke()
   }
 
   // Center watermark rosette
-  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.04)' : 'rgba(217, 119, 6, 0.05)'
-  ctx.lineWidth = 1.5
-  for (let r = 60; r <= 180; r += 24) {
+  ctx.strokeStyle = isChild ? 'rgba(37, 99, 235, 0.05)' : 'rgba(220, 38, 38, 0.055)'
+  ctx.lineWidth = 1.4
+  for (let r = 56; r <= 176; r += 22) {
     ctx.beginPath()
-    ctx.arc(CARD_W / 2, CARD_H / 2 + 12, r, 0, Math.PI * 2)
+    ctx.arc(CARD_W / 2, CARD_H / 2 + 10, r, 0, Math.PI * 2)
     ctx.stroke()
+  }
+
+  // Ornate double guilloche border when BORDER is ON
+  if (showBorder) {
+    ctx.strokeStyle = isChild ? '#2563eb' : '#d97706'
+    ctx.lineWidth = 2.5
+    ctx.strokeRect(8, 8, CARD_W - 16, CARD_H - 16)
+    ctx.strokeStyle = isChild ? '#60a5fa' : '#f59e0b'
+    ctx.lineWidth = 1
+    ctx.strokeRect(13, 13, CARD_W - 26, CARD_H - 26)
   }
   ctx.restore()
 }
@@ -181,12 +205,12 @@ function drawTricolorHeader(
   ctx.fillRect(140, 55, CARD_W - 280, 25)
 
   ctx.fillStyle = '#ffffff'
-  ctx.font = 'bold 17px "Segoe UI", sans-serif'
+  ctx.font = `bold 17px ${INDIC_FONT}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(topText, CARD_W / 2, 33.5)
 
-  ctx.font = 'bold 15px "Segoe UI", sans-serif'
+  ctx.font = `bold 15px ${INDIC_FONT}`
   ctx.fillText(subText, CARD_W / 2, 67.5)
 
   drawAshokaEmblem(ctx, 82, 54)
@@ -205,7 +229,7 @@ function drawTaglineFooter(
   ctx.lineTo(CARD_W - 24, CARD_H - 64)
   ctx.stroke()
 
-  ctx.font = '900 26px "Segoe UI", sans-serif'
+  ctx.font = `900 25px ${INDIC_FONT}`
   ctx.textBaseline = 'middle'
   const wPre = ctx.measureText(lang.taglinePre).width
   const wMid = ctx.measureText(lang.taglineMid).width
@@ -287,7 +311,7 @@ export function renderColorAadhaarPair(
   rawBackCrop: HTMLCanvasElement,
   options: AadhaarRenderOptions
 ): { frontCanvas: HTMLCanvasElement; backCanvas: HTMLCanvasElement } {
-  const { parsed, language, showMobile, isChild } = options
+  const { parsed, language, showMobile, showBorder, isChild } = options
   const lang = LANG_MAP[language]
 
   if (!parsed.hasStructuredText) {
@@ -297,9 +321,11 @@ export function renderColorAadhaarPair(
     const fCtx = fOut.getContext('2d', { alpha: false })
     if (fCtx) {
       fCtx.drawImage(rawFrontCrop, 0, 0, CARD_W, CARD_H)
-      fCtx.strokeStyle = '#cbd5e1'
-      fCtx.lineWidth = 2
-      fCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+      if (showBorder) {
+        fCtx.strokeStyle = '#cbd5e1'
+        fCtx.lineWidth = 2
+        fCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+      }
     }
 
     const bOut = document.createElement('canvas')
@@ -308,9 +334,11 @@ export function renderColorAadhaarPair(
     const bCtx = bOut.getContext('2d', { alpha: false })
     if (bCtx) {
       bCtx.drawImage(rawBackCrop, 0, 0, CARD_W, CARD_H)
-      bCtx.strokeStyle = '#cbd5e1'
-      bCtx.lineWidth = 2
-      bCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+      if (showBorder) {
+        bCtx.strokeStyle = '#cbd5e1'
+        bCtx.lineWidth = 2
+        bCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+      }
     }
     return { frontCanvas: fOut, backCanvas: bOut }
   }
@@ -324,26 +352,26 @@ export function renderColorAadhaarPair(
   frontCanvas.height = CARD_H
   const fCtx = frontCanvas.getContext('2d', { alpha: false })
   if (fCtx) {
-    drawSecurityBackground(fCtx, isChild)
+    drawSecurityBackground(fCtx, showBorder, isChild)
     drawTricolorHeader(fCtx, lang.govtLocal, lang.govtEn)
 
     // Vertical Issue/Download Date strip on left edge
     if (parsed.issueDate) {
       fCtx.save()
-      fCtx.translate(22, CARD_H / 2 + 10)
+      fCtx.translate(28, CARD_H / 2 + 8)
       fCtx.rotate(-Math.PI / 2)
       fCtx.fillStyle = '#475569'
-      fCtx.font = 'bold 13px "Segoe UI", sans-serif'
+      fCtx.font = `bold 12px ${INDIC_FONT}`
       fCtx.textAlign = 'center'
       fCtx.fillText(`Download Date: ${parsed.issueDate}`, 0, 0)
       fCtx.restore()
     }
 
     // Portrait Photo with crisp white mat
-    const photoX = 58
-    const photoY = 128
-    const photoW = 222
-    const photoH = 282
+    const photoX = 62
+    const photoY = 122
+    const photoW = 216
+    const photoH = 272
     fCtx.fillStyle = '#ffffff'
     fCtx.fillRect(photoX - 4, photoY - 4, photoW + 8, photoH + 8)
     fCtx.drawImage(photoCanvas, photoX, photoY, photoW, photoH)
@@ -352,61 +380,75 @@ export function renderColorAadhaarPair(
     fCtx.strokeRect(photoX - 4, photoY - 4, photoW + 8, photoH + 8)
 
     // Demographic Text Block
-    const textX = 315
-    let textY = 144
+    const textX = 312
+    let textY = 132
     fCtx.textAlign = 'left'
     fCtx.textBaseline = 'top'
     fCtx.fillStyle = '#0f172a'
 
     if (parsed.nameLocal) {
-      fCtx.font = 'bold 27px "Segoe UI", sans-serif'
+      fCtx.font = `bold 27px ${INDIC_FONT}`
       fCtx.fillText(parsed.nameLocal, textX, textY)
-      textY += 39
+      textY += 38
     }
 
     if (parsed.nameEnglish) {
-      fCtx.font = 'bold 26px "Segoe UI", sans-serif'
+      fCtx.font = `bold 25px ${INDIC_FONT}`
       fCtx.fillText(parsed.nameEnglish, textX, textY)
-      textY += 40
+      textY += 38
     }
 
     if (parsed.dob) {
-      fCtx.font = '600 22px "Segoe UI", sans-serif'
+      fCtx.font = `600 21px ${INDIC_FONT}`
       fCtx.fillStyle = '#1e293b'
       fCtx.fillText(`${lang.dobLabel} ${parsed.dob}`, textX, textY)
-      textY += 36
+      textY += 34
     }
 
     if (parsed.gender) {
       const genderText = lang.gender[parsed.gender] ?? parsed.gender
-      fCtx.font = '600 22px "Segoe UI", sans-serif'
+      fCtx.font = `600 21px ${INDIC_FONT}`
       fCtx.fillText(genderText, textX, textY)
-      textY += 36
+      textY += 34
     }
 
     if (showMobile && parsed.mobile) {
-      fCtx.font = 'bold 21px "Segoe UI", sans-serif'
+      fCtx.font = `bold 20px ${INDIC_FONT}`
       fCtx.fillStyle = '#0f172a'
-      fCtx.fillText(`Mobile No.: ${parsed.mobile}`, textX, textY + 4)
+      fCtx.fillText(`Mobile No.: ${parsed.mobile}`, textX, textY + 2)
     }
+
+    // Official UIDAI Disclaimer Strip
+    fCtx.fillStyle = 'rgba(241, 245, 249, 0.9)'
+    fCtx.fillRect(58, CARD_H - 188, CARD_W - 116, 26)
+    fCtx.strokeStyle = '#cbd5e1'
+    fCtx.lineWidth = 1
+    fCtx.strokeRect(58, CARD_H - 188, CARD_W - 116, 26)
+    fCtx.fillStyle = '#334155'
+    fCtx.font = `600 13px ${INDIC_FONT}`
+    fCtx.textAlign = 'center'
+    fCtx.textBaseline = 'middle'
+    fCtx.fillText(lang.disclaimer, CARD_W / 2, CARD_H - 175)
 
     // Large Aadhaar Number + VID
     fCtx.textAlign = 'center'
     fCtx.fillStyle = '#0f172a'
-    fCtx.font = '900 44px "Segoe UI", monospace'
-    fCtx.fillText(parsed.aadhaarNumber, CARD_W / 2, CARD_H - 134)
+    fCtx.font = '900 42px "Segoe UI", monospace'
+    fCtx.fillText(parsed.aadhaarNumber, CARD_W / 2, CARD_H - 126)
 
     if (parsed.vid) {
-      fCtx.font = '600 16px "Segoe UI", monospace'
+      fCtx.font = '600 15px "Segoe UI", monospace'
       fCtx.fillStyle = '#475569'
-      fCtx.fillText(`VID : ${parsed.vid}`, CARD_W / 2, CARD_H - 86)
+      fCtx.fillText(`VID : ${parsed.vid}`, CARD_W / 2, CARD_H - 84)
     }
 
     drawTaglineFooter(fCtx, lang, isChild)
 
-    fCtx.strokeStyle = '#cbd5e1'
-    fCtx.lineWidth = 2
-    fCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+    if (showBorder) {
+      fCtx.strokeStyle = '#cbd5e1'
+      fCtx.lineWidth = 2
+      fCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+    }
   }
 
   // --- RENDER BACK CARD ---
@@ -415,31 +457,31 @@ export function renderColorAadhaarPair(
   backCanvas.height = CARD_H
   const bCtx = backCanvas.getContext('2d', { alpha: false })
   if (bCtx) {
-    drawSecurityBackground(bCtx, isChild)
+    drawSecurityBackground(bCtx, showBorder, isChild)
     drawTricolorHeader(bCtx, lang.uidaiLocal, lang.uidaiEn)
 
     bCtx.textAlign = 'left'
     bCtx.textBaseline = 'top'
     bCtx.fillStyle = '#0f172a'
-    bCtx.font = 'bold 22px "Segoe UI", sans-serif'
-    bCtx.fillText(lang.addrLabel, 46, 128)
+    bCtx.font = `bold 22px ${INDIC_FONT}`
+    bCtx.fillText(lang.addrLabel, 48, 126)
 
-    bCtx.font = '600 21px "Segoe UI", sans-serif'
+    bCtx.font = `600 20px ${INDIC_FONT}`
     bCtx.fillStyle = '#1e293b'
     wrapText(
       bCtx,
       parsed.address || 'Address extracted from UIDAI e-Aadhaar',
-      46,
-      166,
-      500,
-      32,
+      48,
+      162,
+      496,
+      31,
       7
     )
 
     // High-Res QR Code with crisp white quiet zone
-    const qrSize = 326
-    const qrX = CARD_W - qrSize - 44
-    const qrY = 122
+    const qrSize = 320
+    const qrX = CARD_W - qrSize - 46
+    const qrY = 120
     bCtx.fillStyle = '#ffffff'
     bCtx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12)
     bCtx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize)
@@ -447,13 +489,13 @@ export function renderColorAadhaarPair(
     // Aadhaar Number + VID
     bCtx.textAlign = 'center'
     bCtx.fillStyle = '#0f172a'
-    bCtx.font = '900 42px "Segoe UI", monospace'
-    bCtx.fillText(parsed.aadhaarNumber, CARD_W / 2, CARD_H - 134)
+    bCtx.font = '900 40px "Segoe UI", monospace'
+    bCtx.fillText(parsed.aadhaarNumber, CARD_W / 2, CARD_H - 126)
 
     if (parsed.vid) {
-      bCtx.font = '600 16px "Segoe UI", monospace'
+      bCtx.font = '600 15px "Segoe UI", monospace'
       bCtx.fillStyle = '#475569'
-      bCtx.fillText(`VID : ${parsed.vid}`, CARD_W / 2, CARD_H - 86)
+      bCtx.fillText(`VID : ${parsed.vid}`, CARD_W / 2, CARD_H - 84)
     }
 
     bCtx.strokeStyle = '#dc2626'
@@ -464,18 +506,20 @@ export function renderColorAadhaarPair(
     bCtx.stroke()
 
     bCtx.fillStyle = '#0f172a'
-    bCtx.font = 'bold 18px "Segoe UI", sans-serif'
+    bCtx.font = `bold 17px ${INDIC_FONT}`
     bCtx.textAlign = 'center'
     bCtx.textBaseline = 'middle'
     bCtx.fillText(
-      'help@uidai.gov.in   |   www.uidai.gov.in   |   Toll Free: 1947',
+      '1947   |   help@uidai.gov.in   |   www.uidai.gov.in',
       CARD_W / 2,
       CARD_H - 34
     )
 
-    bCtx.strokeStyle = '#cbd5e1'
-    bCtx.lineWidth = 2
-    bCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+    if (showBorder) {
+      bCtx.strokeStyle = '#cbd5e1'
+      bCtx.lineWidth = 2
+      bCtx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2)
+    }
   }
 
   return { frontCanvas, backCanvas }

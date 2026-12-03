@@ -241,34 +241,66 @@ export async function loadPdfFileToCanvas(
       .join(' ')
       .trim()
 
-    // Build Y-grouped, top-to-bottom sorted lines from Page 1 for accurate structured parsing
+    // Build Y-grouped, top-to-bottom sorted lines from Page 1 using horizontal glyph-gap detection
+    // so Indic/Bengali/Hindi conjuncts and matras are never split with stray spaces.
     const baseVp = page1.getViewport({ scale: 1 })
-    const rawItems: { str: string; x: number; y: number }[] = []
+    const rawItems: { str: string; x: number; y: number; w: number }[] = []
     for (const item of text1.items) {
-      if ('str' in item && item.str.trim()) {
+      if ('str' in item && item.str.length > 0) {
         const tx = item.transform
-        rawItems.push({ str: item.str.trim(), x: tx[4], y: tx[5] })
+        rawItems.push({
+          str: item.str,
+          x: tx[4],
+          y: tx[5],
+          w: typeof item.width === 'number' ? item.width : 0
+        })
       }
     }
     rawItems.sort((a, b) => b.y - a.y || a.x - b.x)
 
-    const pdfLines: PdfTextLine[] = []
+    const lineBuckets: {
+      text: string
+      x: number
+      y: number
+      lastEndX: number
+      pageW: number
+      pageH: number
+    }[] = []
+
     for (const it of rawItems) {
-      const existing = pdfLines.find(
-        (line) => Math.abs(line.y - it.y) <= 3.5 && Math.abs(line.x - it.x) < 260
+      const existing = lineBuckets.find(
+        (line) => Math.abs(line.y - it.y) <= 3.5 && Math.abs(it.x - line.lastEndX) < 160
       )
       if (existing) {
-        existing.text = `${existing.text} ${it.str}`.trim()
+        const gap = it.x - existing.lastEndX
+        const needsSpace =
+          gap > 2.2 &&
+          !existing.text.endsWith(' ') &&
+          !it.str.startsWith(' ')
+        existing.text = (existing.text + (needsSpace ? ' ' : '') + it.str).normalize('NFC')
+        existing.lastEndX = Math.max(existing.lastEndX, it.x + it.w)
       } else {
-        pdfLines.push({
-          text: it.str,
-          x: it.x,
-          y: it.y,
-          pageW: baseVp.width,
-          pageH: baseVp.height
-        })
+        const trimmed = it.str.trim()
+        if (trimmed) {
+          lineBuckets.push({
+            text: trimmed.normalize('NFC'),
+            x: it.x,
+            y: it.y,
+            lastEndX: it.x + it.w,
+            pageW: baseVp.width,
+            pageH: baseVp.height
+          })
+        }
       }
     }
+
+    const pdfLines: PdfTextLine[] = lineBuckets.map((b) => ({
+      text: b.text.replace(/\s+/g, ' ').trim(),
+      x: b.x,
+      y: b.y,
+      pageW: b.pageW,
+      pageH: b.pageH
+    }))
 
     return {
       fileName: file.name,

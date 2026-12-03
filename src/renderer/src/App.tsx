@@ -108,6 +108,7 @@ export function App() {
   const [backRot, setBackRot] = useState<RotationDeg>(0)
   const [aadhaarLanguage, setAadhaarLanguage] = useState<AadhaarLanguage>('bengali')
   const [showAadhaarMobile, setShowAadhaarMobile] = useState(true)
+  const [showAadhaarBorder, setShowAadhaarBorder] = useState(true)
 
   const [frontDataUrl, setFrontDataUrl] = useState('')
   const [backDataUrl, setBackDataUrl] = useState('')
@@ -345,6 +346,7 @@ export function App() {
         parsed: parsedAadhaar,
         language: aadhaarLanguage,
         showMobile: showAadhaarMobile,
+        showBorder: showAadhaarBorder,
         isChild: activeTpl.id === 'aadhaar_child_color'
       })
       rawFront = frontRot !== 0 ? rotateCanvas(rendered.frontCanvas, frontRot) : rendered.frontCanvas
@@ -358,6 +360,7 @@ export function App() {
     parsedAadhaar,
     aadhaarLanguage,
     showAadhaarMobile,
+    showAadhaarBorder,
     mode,
     selectedTemplate,
     frontOverrideCrop,
@@ -619,6 +622,19 @@ export function App() {
           showAadhaarMobile={showAadhaarMobile}
           onToggleAadhaarMobile={() => setShowAadhaarMobile((v) => !v)}
           hasAadhaarMobile={Boolean(parsedAadhaar?.mobile)}
+          showAadhaarBorder={showAadhaarBorder}
+          onToggleAadhaarBorder={() => setShowAadhaarBorder((v) => !v)}
+          brightness={adjustments.brightness}
+          onChangeBrightness={(val) =>
+            setAdjustments((prev) => ({ ...prev, brightness: val }))
+          }
+          previewZoom={Math.round(calibration.cardZoomScale * 100)}
+          onChangePreviewZoom={(val) =>
+            setCalibration((prev) => ({
+              ...prev,
+              cardZoomScale: Number((val / 100).toFixed(2))
+            }))
+          }
           isLoading={isLoadingDoc}
           errorMsg={errorMsg}
           onSelectFile={(file) => {

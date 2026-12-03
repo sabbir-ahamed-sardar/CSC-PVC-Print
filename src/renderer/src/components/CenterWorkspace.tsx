@@ -29,6 +29,12 @@ interface CenterWorkspaceProps {
   showAadhaarMobile: boolean
   onToggleAadhaarMobile: () => void
   hasAadhaarMobile: boolean
+  showAadhaarBorder: boolean
+  onToggleAadhaarBorder: () => void
+  brightness: number
+  onChangeBrightness: (val: number) => void
+  previewZoom: number
+  onChangePreviewZoom: (val: number) => void
   isLoading: boolean
   errorMsg: string | null
   onSelectFile: (file: File) => void
@@ -54,6 +60,12 @@ export function CenterWorkspace({
   showAadhaarMobile,
   onToggleAadhaarMobile,
   hasAadhaarMobile,
+  showAadhaarBorder,
+  onToggleAadhaarBorder,
+  brightness,
+  onChangeBrightness,
+  previewZoom,
+  onChangePreviewZoom,
   isLoading,
   errorMsg,
   onSelectFile,
@@ -197,52 +209,98 @@ export function CenterWorkspace({
           </div>
         ) : (
           <div className="flex-1 flex flex-col justify-between gap-5">
-            {/* Color Aadhaar Interactive Controls (SHOW MOBILE & LANGUAGE) */}
+            {/* Color Aadhaar Interactive Controls (BRIGHTNESS, BORDER, SHOW MOBILE, LANGUAGE, ZOOM) */}
             {mode === 'layout' &&
               (selectedTemplate?.id === 'aadhaar_color' ||
                 selectedTemplate?.id === 'aadhaar_child_color') && (
                 <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs dark:shadow-none">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400">
-                      Color Aadhaar Engine
+                      Color Aadhaar
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">
-                      Authentic 300 DPI Template + Structured PDF Extraction
-                    </span>
-                  </div>
 
-                  <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                      <span>Language</span>
-                      <select
-                        value={aadhaarLanguage}
-                        onChange={(e) =>
-                          onChangeAadhaarLanguage(e.target.value as AadhaarLanguage)
-                        }
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                      >
-                        <option value="bengali">Bengali (বাংলা)</option>
-                        <option value="english">English</option>
-                        <option value="hindi">Hindi (हिन्दी)</option>
-                      </select>
+                      <span>Brightness</span>
+                      <input
+                        type="range"
+                        min={50}
+                        max={150}
+                        value={brightness}
+                        onChange={(e) => onChangeBrightness(parseInt(e.target.value, 10))}
+                        className="w-20 accent-emerald-600 dark:accent-emerald-400 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+                      />
+                      <span className="font-mono text-[10px] text-slate-800 dark:text-white w-8">
+                        {brightness}%
+                      </span>
                     </label>
 
                     <button
                       type="button"
-                      onClick={onToggleAadhaarMobile}
-                      className={`px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all ${
-                        showAadhaarMobile
-                          ? 'bg-emerald-600 border-emerald-500 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                      onClick={onToggleAadhaarBorder}
+                      className={`px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all ${
+                        showAadhaarBorder
+                          ? 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                       }`}
-                      title={
-                        hasAadhaarMobile
-                          ? 'Toggle extracted mobile number on Front card'
-                          : 'No mobile number found in PDF text layer'
-                      }
                     >
-                      SHOW MOBILE: {showAadhaarMobile ? 'ON' : 'OFF'}
+                      BORDER: {showAadhaarBorder ? 'ON' : 'OFF'}
                     </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 cursor-pointer select-none px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={showAadhaarMobile}
+                        onChange={onToggleAadhaarMobile}
+                        className="accent-emerald-600 rounded"
+                      />
+                      <span
+                        title={
+                          hasAadhaarMobile
+                            ? 'Show/hide extracted mobile number'
+                            : 'No mobile number found in PDF text layer'
+                        }
+                      >
+                        SHOW MOBILE
+                      </span>
+                    </label>
+
+                    <select
+                      value={aadhaarLanguage}
+                      onChange={(e) =>
+                        onChangeAadhaarLanguage(e.target.value as AadhaarLanguage)
+                      }
+                      className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-900 dark:text-white outline-none uppercase"
+                    >
+                      <option value="bengali">Bengali (বাংলা)</option>
+                      <option value="english">English</option>
+                      <option value="hindi">Hindi (हिन्दी)</option>
+                    </select>
+
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangePreviewZoom(Math.max(80, previewZoom - 5))
+                        }
+                        className="px-1.5 text-xs font-black text-slate-700 dark:text-slate-200 hover:text-emerald-600"
+                      >
+                        −
+                      </button>
+                      <span className="text-[10px] font-mono font-bold text-slate-900 dark:text-white w-9 text-center">
+                        {previewZoom}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangePreviewZoom(Math.min(120, previewZoom + 5))
+                        }
+                        className="px-1.5 text-xs font-black text-slate-700 dark:text-slate-200 hover:text-emerald-600"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
