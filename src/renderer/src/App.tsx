@@ -20,6 +20,7 @@ import {
 } from '@renderer/data/builtinPrinters'
 import {
   DEFAULT_IMAGE_ADJUSTMENTS,
+  detectAadhaarFrontBackCrops,
   extractCroppedCardCanvas,
   processCardWithAdjustments
 } from '@renderer/engine/cardProcessor'
@@ -278,16 +279,28 @@ export function App() {
     }
 
     const activeTpl = selectedTemplate
+    const isAadhaarTpl = activeTpl.id.startsWith('aadhaar_')
+    const autoAadhaarCrops =
+      isAadhaarTpl &&
+      mode === 'layout' &&
+      (!frontOverrideCrop || !backOverrideCrop)
+        ? detectAadhaarFrontBackCrops(
+            loadedDoc.masterCanvas,
+            activeTpl.relCropFront,
+            activeTpl.relCropBack
+          )
+        : null
+
     const effectiveFrontRel =
       frontOverrideCrop ??
       (mode === 'manual'
         ? { rx: 0.05, ry: 0.05, rw: 0.44, rh: 0.44 }
-        : activeTpl.relCropFront)
+        : autoAadhaarCrops?.front ?? activeTpl.relCropFront)
     const effectiveBackRel =
       backOverrideCrop ??
       (mode === 'manual'
         ? { rx: 0.51, ry: 0.05, rw: 0.44, rh: 0.44 }
-        : activeTpl.relCropBack)
+        : autoAadhaarCrops?.back ?? activeTpl.relCropBack)
 
     const rawFront = extractCroppedCardCanvas(
       loadedDoc.masterCanvas,

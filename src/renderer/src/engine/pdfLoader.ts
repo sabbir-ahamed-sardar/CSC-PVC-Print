@@ -215,7 +215,7 @@ export async function loadPdfFileToCanvas(
         canvasContext: ctx,
         viewport: p.viewport,
         canvas: masterCanvas,
-        annotationMode: 0
+        annotationMode: 1
       }).promise
       ctx.restore()
 

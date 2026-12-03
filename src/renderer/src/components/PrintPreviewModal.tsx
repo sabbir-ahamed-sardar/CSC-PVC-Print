@@ -836,8 +836,8 @@ export function PrintPreviewModal({
           </div>
 
           {/* Card Zoom (80% - 120%) */}
-          <div className="space-y-2 border-t border-gray-800 pt-3">
-            <div className="text-[9px] font-black uppercase tracking-widest text-gray-400 text-center">
+          <div className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 text-center">
               Card Zoom (80% – 120%)
             </div>
             <div className="flex items-center gap-2">
@@ -849,11 +849,11 @@ export function PrintPreviewModal({
                     )
                   })
                 }
-                className="flex-1 py-1.5 rounded-lg bg-gray-800 hover:bg-rose-600 text-xs font-black"
+                className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-600 hover:text-white hover:border-rose-500 text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
               >
                 −
               </button>
-              <span className="text-xs font-black font-mono w-12 text-center">
+              <span className="text-xs font-black font-mono w-14 text-center py-1 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white">
                 {(calibration.cardZoomScale * 100).toFixed(0)}%
               </span>
               <button
@@ -864,7 +864,7 @@ export function PrintPreviewModal({
                     )
                   })
                 }
-                className="flex-1 py-1.5 rounded-lg bg-gray-800 hover:bg-emerald-600 text-xs font-black"
+                className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-500 text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
               >
                 +
               </button>
@@ -873,8 +873,8 @@ export function PrintPreviewModal({
 
           {/* Extra Bleed (0.0 - 5.0 mm) */}
           {activeProfile.supportsExtraBleed && activeProfile.id !== 'epson_l8050' && (
-            <div className="space-y-2 border-t border-gray-800 pt-3">
-              <div className="text-[9px] font-black uppercase tracking-widest text-gray-400 text-center">
+            <div className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 text-center">
                 Extra Bleed (0 – 5 mm)
               </div>
               <div className="flex items-center gap-2">
@@ -886,11 +886,11 @@ export function PrintPreviewModal({
                       )
                     })
                   }
-                  className="flex-1 py-1.5 rounded-lg bg-gray-800 hover:bg-rose-600 text-xs font-black"
+                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-600 hover:text-white hover:border-rose-500 text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
                 >
                   −
                 </button>
-                <span className="text-xs font-black font-mono w-14 text-center">
+                <span className="text-xs font-black font-mono w-16 text-center py-1 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white">
                   {calibration.extraBleedMM.toFixed(1)}mm
                 </span>
                 <button
@@ -901,7 +901,7 @@ export function PrintPreviewModal({
                       )
                     })
                   }
-                  className="flex-1 py-1.5 rounded-lg bg-gray-800 hover:bg-emerald-600 text-xs font-black"
+                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-500 text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
                 >
                   +
                 </button>
@@ -911,12 +911,12 @@ export function PrintPreviewModal({
 
           {/* Top Margin (for Normal A4/4x6) */}
           {activeProfile.supportsTopMargin && (
-            <div className="space-y-2 border-t border-gray-800 pt-3">
-              <div className="flex justify-between items-center text-[9px] font-black uppercase text-gray-400">
+            <div className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500 dark:text-slate-400">
                 <span>Top Margin</span>
                 <button
                   onClick={() => updateCal({ topMarginMM: 0 })}
-                  className="text-gray-500 hover:text-emerald-400"
+                  className="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   ↺
                 </button>
@@ -924,16 +924,16 @@ export function PrintPreviewModal({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => updateCal({ topMarginMM: calibration.topMarginMM - 1 })}
-                  className="flex-1 py-1 rounded-lg bg-gray-800 hover:bg-rose-600 text-xs font-black"
+                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
                 >
                   −
                 </button>
-                <span className="text-xs font-mono w-12 text-center">
+                <span className="text-xs font-mono font-bold w-14 text-center py-1 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white">
                   {calibration.topMarginMM}mm
                 </span>
                 <button
                   onClick={() => updateCal({ topMarginMM: calibration.topMarginMM + 1 })}
-                  className="flex-1 py-1 rounded-lg bg-gray-800 hover:bg-emerald-600 text-xs font-black"
+                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black transition-colors"
                 >
                   +
                 </button>
@@ -943,12 +943,12 @@ export function PrintPreviewModal({
 
           {/* Card Gap (V / H) */}
           {activeProfile.supportsCardGap && (
-            <div className="space-y-2 border-t border-gray-800 pt-3">
-              <div className="flex justify-between items-center text-[9px] font-black uppercase text-gray-400">
+            <div className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500 dark:text-slate-400">
                 <span>Card Gap (V / H)</span>
                 <button
                   onClick={() => updateCal({ gapVMM: 0, gapHMM: 0 })}
-                  className="text-gray-500 hover:text-emerald-400"
+                  className="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   ↺
                 </button>
@@ -958,62 +958,69 @@ export function PrintPreviewModal({
                   <div className="flex items-center justify-center gap-1">
                     <button
                       onClick={() => updateCal({ gapVMM: calibration.gapVMM - 1 })}
-                      className="w-6 h-6 rounded bg-gray-800 hover:bg-rose-600 text-xs font-black"
+                      className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black"
                     >
                       −
                     </button>
-                    <span className="text-[10px] font-mono w-6">{calibration.gapVMM}</span>
+                    <span className="text-[10px] font-mono font-bold w-6 text-slate-900 dark:text-white">
+                      {calibration.gapVMM}
+                    </span>
                     <button
                       onClick={() => updateCal({ gapVMM: calibration.gapVMM + 1 })}
-                      className="w-6 h-6 rounded bg-gray-800 hover:bg-emerald-600 text-xs font-black"
+                      className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black"
                     >
                       +
                     </button>
                   </div>
-                  <div className="text-[8px] uppercase text-gray-500">Vertical</div>
+                  <div className="text-[8px] uppercase text-slate-500">Vertical</div>
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center justify-center gap-1">
                     <button
                       onClick={() => updateCal({ gapHMM: calibration.gapHMM - 1 })}
-                      className="w-6 h-6 rounded bg-gray-800 hover:bg-rose-600 text-xs font-black"
+                      className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black"
                     >
                       −
                     </button>
-                    <span className="text-[10px] font-mono w-6">{calibration.gapHMM}</span>
+                    <span className="text-[10px] font-mono font-bold w-6 text-slate-900 dark:text-white">
+                      {calibration.gapHMM}
+                    </span>
                     <button
                       onClick={() => updateCal({ gapHMM: calibration.gapHMM + 1 })}
-                      className="w-6 h-6 rounded bg-gray-800 hover:bg-emerald-600 text-xs font-black"
+                      className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white text-slate-800 dark:text-slate-100 text-xs font-black"
                     >
                       +
                     </button>
                   </div>
-                  <div className="text-[8px] uppercase text-gray-500">Horizontal</div>
+                  <div className="text-[8px] uppercase text-slate-500">Horizontal</div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Color Levels (Shadows / Highlights / Midtones) */}
-          <div className="space-y-3 border-t border-gray-800 pt-4">
-            <div className="text-[10px] font-black uppercase tracking-widest text-indigo-400 text-center">
+          {/* Color Levels (Shadows / Highlights / Midtones / Text Sharpness) */}
+          <div className="space-y-4 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 text-center">
               Color Levels
             </div>
 
-            <div className="space-y-1">
-              <div className="flex justify-between text-[9px] font-bold uppercase text-gray-400">
-                <span>
-                  Shadows{' '}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-600 dark:text-slate-400">
+                <span className="flex items-center gap-1">
+                  Shadows
                   <button
                     onClick={() =>
                       updateCal({ levels: { ...calibration.levels, blk: 0 } })
                     }
-                    className="text-gray-600 hover:text-emerald-400 ml-1"
+                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400"
+                    title="Reset Shadows"
                   >
                     ↺
                   </button>
                 </span>
-                <span className="text-white font-mono">{calibration.levels.blk}</span>
+                <span className="text-slate-900 dark:text-white font-mono bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800">
+                  {calibration.levels.blk}
+                </span>
               </div>
               <input
                 type="range"
@@ -1026,24 +1033,27 @@ export function PrintPreviewModal({
                     levels: { ...calibration.levels, blk: parseInt(e.target.value, 10) }
                   })
                 }
-                className="w-full accent-white h-1 bg-gray-950 rounded-lg cursor-pointer"
+                className="w-full accent-indigo-600 dark:accent-indigo-400 h-1.5 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer block"
               />
             </div>
 
-            <div className="space-y-1">
-              <div className="flex justify-between text-[9px] font-bold uppercase text-gray-400">
-                <span>
-                  Highlights{' '}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-600 dark:text-slate-400">
+                <span className="flex items-center gap-1">
+                  Highlights
                   <button
                     onClick={() =>
                       updateCal({ levels: { ...calibration.levels, wht: 255 } })
                     }
-                    className="text-gray-600 hover:text-emerald-400 ml-1"
+                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400"
+                    title="Reset Highlights"
                   >
                     ↺
                   </button>
                 </span>
-                <span className="text-white font-mono">{calibration.levels.wht}</span>
+                <span className="text-slate-900 dark:text-white font-mono bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800">
+                  {calibration.levels.wht}
+                </span>
               </div>
               <input
                 type="range"
@@ -1056,24 +1066,25 @@ export function PrintPreviewModal({
                     levels: { ...calibration.levels, wht: parseInt(e.target.value, 10) }
                   })
                 }
-                className="w-full accent-white h-1 bg-gray-950 rounded-lg cursor-pointer"
+                className="w-full accent-indigo-600 dark:accent-indigo-400 h-1.5 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer block"
               />
             </div>
 
-            <div className="space-y-1">
-              <div className="flex justify-between text-[9px] font-bold uppercase text-gray-400">
-                <span>
-                  Midtones{' '}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-600 dark:text-slate-400">
+                <span className="flex items-center gap-1">
+                  Midtones
                   <button
                     onClick={() =>
                       updateCal({ levels: { ...calibration.levels, gam: 1.0 } })
                     }
-                    className="text-gray-600 hover:text-emerald-400 ml-1"
+                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400"
+                    title="Reset Midtones"
                   >
                     ↺
                   </button>
                 </span>
-                <span className="text-white font-mono">
+                <span className="text-slate-900 dark:text-white font-mono bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800">
                   {calibration.levels.gam.toFixed(2)}
                 </span>
               </div>
@@ -1088,21 +1099,23 @@ export function PrintPreviewModal({
                     levels: { ...calibration.levels, gam: parseFloat(e.target.value) }
                   })
                 }
-                className="w-full accent-white h-1 bg-gray-950 rounded-lg cursor-pointer"
+                className="w-full accent-indigo-600 dark:accent-indigo-400 h-1.5 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer block"
               />
             </div>
-            <div className="space-y-1">
-              <div className="flex justify-between text-[9px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                <span>
-                  Text Sharpness{' '}
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-[9px] font-bold uppercase text-slate-600 dark:text-slate-400">
+                <span className="flex items-center gap-1">
+                  Text Sharpness
                   <button
                     onClick={() => updateCal({ textSharpness: 0 })}
-                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-500 ml-1"
+                    className="text-slate-400 dark:text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400"
+                    title="Reset Text Sharpness"
                   >
                     ↺
                   </button>
                 </span>
-                <span className="text-slate-900 dark:text-white font-mono">
+                <span className="text-slate-900 dark:text-white font-mono bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800">
                   {calibration.textSharpness ?? 0}
                 </span>
               </div>
@@ -1115,7 +1128,7 @@ export function PrintPreviewModal({
                 onChange={(e) =>
                   updateCal({ textSharpness: parseInt(e.target.value, 10) })
                 }
-                className="w-full accent-emerald-600 dark:accent-emerald-400 h-1 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer"
+                className="w-full accent-emerald-600 dark:accent-emerald-400 h-1.5 bg-slate-200 dark:bg-slate-950 rounded-lg cursor-pointer block"
               />
             </div>
           </div>

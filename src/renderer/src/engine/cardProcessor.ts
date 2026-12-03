@@ -22,6 +22,171 @@ export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val))
 }
 
+function measureNonWhiteRatio(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): number {
+  const sw = Math.max(1, Math.floor(w))
+  const sh = Math.max(1, Math.floor(h))
+  const data = ctx.getImageData(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), sw, sh).data
+  let nonWhite = 0
+  let total = 0
+  const step = 4
+  for (let py = 0; py < sh; py += step) {
+    for (let px = 0; px < sw; px += step) {
+      const idx = (py * sw + px) * 4
+      total++
+      if (data[idx] < 238 || data[idx + 1] < 238 || data[idx + 2] < 238) {
+        nonWhite++
+      }
+    }
+  }
+  return total > 0 ? nonWhite / total : 0
+}
+
+function findContentBounds(
+  ctx: CanvasRenderingContext2D,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+  canvasW: number,
+  canvasH: number
+): RelativeBox | null {
+  const sx = Math.max(0, Math.floor(rx * canvasW))
+  const sy = Math.max(0, Math.floor(ry * canvasH))
+  const sw = Math.max(1, Math.min(canvasW - sx, Math.floor(rw * canvasW)))
+  const sh = Math.max(1, Math.min(canvasH - sy, Math.floor(rh * canvasH)))
+  const data = ctx.getImageData(sx, sy, sw, sh).data
+
+  let minX = sw
+  let minY = sh
+  let maxX = -1
+  let maxY = -1
+  const step = 3
+  for (let py = 0; py < sh; py += step) {
+    for (let px = 0; px < sw; px += step) {
+      const idx = (py * sw + px) * 4
+      if (data[idx] < 235 || data[idx + 1] < 235 || data[idx + 2] < 235) {
+        if (px < minX) minX = px
+        if (py < minY) minY = py
+        if (px > maxX) maxX = px
+        if (py > maxY) maxY = py
+      }
+    }
+  }
+  if (maxX <= minX || maxY <= minY) return null
+  const pad = 4
+  const fx = Math.max(0, sx + minX - pad)
+  const fy = Math.max(0, sy + minY - pad)
+  const fw = Math.min(canvasW - fx, maxX - minX + pad * 2)
+  const fh = Math.min(canvasH - fy, maxY - minY + pad * 2)
+  return {
+    rx: fx / canvasW,
+    ry: fy / canvasH,
+    rw: fw / canvasW,
+    rh: fh / canvasH
+  }
+}
+
+/**
+ * Smart Aadhaar Front/Back region detector:
+ * Uses the official e-Aadhaar coordinates when content is present there,
+ * and falls back to content-aware bounding box detection for cropped images or shifted PDFs.
+ */
+export function detectAadhaarFrontBackCrops(
+  masterCanvas: HTMLCanvasElement,
+  defaultFront: RelativeBox,
+  defaultBack: RelativeBox
+): { front: RelativeBox; back: RelativeBox } {
+  const ctx = masterCanvas.getContext('2d', { alpha: false, willReadFrequently: true })
+  if (!ctx) return { front: defaultFront, back: defaultBack }
+
+  const W = masterCanvas.width
+  const H = masterCanvas.height
+
+  const fDensity = measureNonWhiteRatio(
+    ctx,
+    defaultFront.rx * W,
+    defaultFront.ry * H,
+    defaultFront.rw * W,
+    defaultFront.rh * H
+  )
+  const bDensity = measureNonWhiteRatio(
+    ctx,
+    defaultBack.rx * W,
+    defaultBack.ry * H,
+    defaultBack.rw * W,
+    defaultBack.rh * H
+  )
+
+  if (fDensity >= 0.03 && bDensity >= 0.03) {
+    return { front: defaultFront, back: defaultBack }
+  }
+
+  // Fallback: detect actual non-white content bounds on the canvas
+  const whole = findContentBounds(ctx, 0, 0, 1, 1, W, H)
+  if (!whole) return { front: defaultFront, back: defaultBack }
+
+  const absW = whole.rw * W
+  const absH = whole.rh * H
+
+  if (absW >= absH * 1.15) {
+    // Side-by-side layout (Front on left, Back on right)
+    const left =
+      findContentBounds(ctx, whole.rx, whole.ry, whole.rw * 0.495, whole.rh, W, H) ?? {
+        rx: whole.rx,
+        ry: whole.ry,
+        rw: whole.rw * 0.49,
+        rh: whole.rh
+      }
+    const right =
+      findContentBounds(
+        ctx,
+        whole.rx + whole.rw * 0.505,
+        whole.ry,
+        whole.rw * 0.495,
+        whole.rh,
+        W,
+        H
+      ) ?? {
+        rx: whole.rx + whole.rw * 0.51,
+        ry: whole.ry,
+        rw: whole.rw * 0.49,
+        rh: whole.rh
+      }
+    return { front: left, back: right }
+  }
+
+  // Portrait / stacked layout
+  const top =
+    findContentBounds(ctx, whole.rx, whole.ry, whole.rw, whole.rh * 0.49, W, H) ?? {
+      rx: whole.rx,
+      ry: whole.ry,
+      rw: whole.rw,
+      rh: whole.rh * 0.48
+    }
+  const bottom =
+    findContentBounds(
+      ctx,
+      whole.rx,
+      whole.ry + whole.rh * 0.51,
+      whole.rw,
+      whole.rh * 0.49,
+      W,
+      H
+    ) ?? {
+      rx: whole.rx,
+      ry: whole.ry + whole.rh * 0.52,
+      rw: whole.rw,
+      rh: whole.rh * 0.48
+    }
+  return { front: top, back: bottom }
+}
+
 /**
  * Computes pixel crop coordinates on an arbitrary resolution source canvas,
  * prioritizing resolution-independent relative boxes (`relCrop`) when valid.
@@ -142,6 +307,13 @@ export function extractCroppedCardCanvas(
     outCtx.imageSmoothingEnabled = true
     outCtx.imageSmoothingQuality = 'high'
     outCtx.drawImage(rotated, 0, 0, rotated.width, rotated.height, 0, 0, targetW, targetH)
+
+    // Color Aadhaar preset framing & vibrancy polish
+    if (template.id === 'aadhaar_color' || template.id === 'aadhaar_child_color') {
+      outCtx.strokeStyle = '#cbd5e1'
+      outCtx.lineWidth = 2
+      outCtx.strokeRect(1, 1, targetW - 2, targetH - 2)
+    }
   }
   return out
 }
