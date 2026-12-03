@@ -286,15 +286,15 @@ export function CropEditorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col">
-      <header className="h-14 px-6 bg-gray-900 border-b border-gray-800 flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/85 backdrop-blur-sm flex flex-col">
+      <header className="h-14 px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <Crop className="w-5 h-5 text-emerald-400" />
+          <Crop className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <div>
-            <h2 className="text-sm font-black uppercase tracking-wider text-white">
+            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
               {title}
             </h2>
-            <p className="text-[10px] text-gray-400">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
               Drag box or corners to adjust • Click &amp; drag anywhere on sheet to redraw{' '}
               {activeSide.toUpperCase()} region ({sourceWidth}×{sourceHeight}px)
             </p>
@@ -303,7 +303,7 @@ export function CropEditorModal({
         <div className="flex items-center gap-2">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold text-gray-300 flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
           >
             <X className="w-3.5 h-3.5" /> Cancel
           </button>
@@ -326,27 +326,27 @@ export function CropEditorModal({
 
       <div className="flex-1 min-h-0 flex">
         {mode === 'template-builder' && (
-          <aside className="w-72 bg-gray-900/90 border-r border-gray-800 p-4 space-y-4 overflow-y-auto custom-scrollbar">
+          <aside className="w-72 bg-white dark:bg-slate-900/95 border-r border-slate-200 dark:border-slate-800 p-4 space-y-4 overflow-y-auto custom-scrollbar">
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                 Template Name
               </label>
               <input
                 type="text"
                 value={tplName}
                 onChange={(e) => setTplName(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                 Category
               </label>
               <select
                 value={tplCategory}
                 onChange={(e) => setTplCategory(e.target.value as TemplateCategory)}
-                className="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none"
               >
                 <option value="custom">Custom Design</option>
                 <option value="aadhaar">Aadhaar</option>
@@ -363,7 +363,7 @@ export function CropEditorModal({
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                   Card W (mm)
                 </label>
                 <input
@@ -371,11 +371,11 @@ export function CropEditorModal({
                   step="0.5"
                   value={cardW}
                   onChange={(e) => setCardW(parseFloat(e.target.value) || 86)}
-                  className="w-full bg-gray-950 border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 dark:text-white outline-none"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                   Card H (mm)
                 </label>
                 <input
@@ -383,13 +383,13 @@ export function CropEditorModal({
                   step="0.5"
                   value={cardH}
                   onChange={(e) => setCardH(parseFloat(e.target.value) || 54)}
-                  className="w-full bg-gray-950 border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 dark:text-white outline-none"
                 />
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-gray-800">
-              <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 block">
+            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
                 Active Crop Region
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -398,8 +398,8 @@ export function CropEditorModal({
                   onClick={() => setActiveSide('front')}
                   className={`py-2 rounded-xl text-xs font-black uppercase border transition-all ${
                     activeSide === 'front'
-                      ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                      : 'bg-gray-950 border-gray-800 text-gray-400'
+                      ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Edit Front
@@ -409,8 +409,8 @@ export function CropEditorModal({
                   onClick={() => setActiveSide('back')}
                   className={`py-2 rounded-xl text-xs font-black uppercase border transition-all ${
                     activeSide === 'back'
-                      ? 'bg-sky-600/20 border-sky-500 text-sky-300'
-                      : 'bg-gray-950 border-gray-800 text-gray-400'
+                      ? 'bg-cyan-50 dark:bg-cyan-600/20 border-cyan-500 text-cyan-700 dark:text-cyan-300'
+                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Edit Back
@@ -418,9 +418,9 @@ export function CropEditorModal({
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-gray-800">
+            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
                   Side Rotation
                 </span>
                 <button
@@ -432,7 +432,7 @@ export function CropEditorModal({
                       setRotB((((rotB + 90) % 360) as RotationDeg))
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-[10px] font-bold text-white flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-800 dark:text-white flex items-center gap-1"
                 >
                   <RotateCw className="w-3 h-3" />{' '}
                   {activeSide === 'front' ? rotF : rotB}°
@@ -440,8 +440,8 @@ export function CropEditorModal({
               </div>
             </div>
 
-            <div className="bg-gray-950 border border-gray-800 rounded-xl p-3 space-y-1 text-[10px] font-mono text-gray-400">
-              <div className="text-gray-300 font-bold uppercase mb-1">
+            <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-1 text-[10px] font-mono text-slate-600 dark:text-slate-400">
+              <div className="text-slate-800 dark:text-slate-300 font-bold uppercase mb-1">
                 {activeSide.toUpperCase()} Normalized Box
               </div>
               <div>rx: {currentBox.rx.toFixed(4)}</div>
@@ -452,11 +452,11 @@ export function CropEditorModal({
           </aside>
         )}
 
-        <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-950 custom-scrollbar">
+        <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-slate-200/80 dark:bg-slate-950 custom-scrollbar">
           <div
             ref={containerRef}
             onMouseDown={(e) => startDrag(e, 'draw')}
-            className="relative inline-block shadow-2xl border border-gray-800 select-none max-w-full"
+            className="relative inline-block shadow-2xl border border-slate-300 dark:border-slate-800 select-none max-w-full bg-white"
           >
             <img
               src={previewDataUrl}

@@ -65,7 +65,10 @@ function defineBuiltinTemplate(seed: BuiltinTemplateSeed): CardTemplate {
         bleedMM: 0,
         showGuides: false
       }
-    }
+    },
+    photoZone: seed.id.startsWith('aadhaar_')
+      ? { rel: { rx: 0.055, ry: 0.24, rw: 0.245, rh: 0.5 } }
+      : null
   }
 }
 

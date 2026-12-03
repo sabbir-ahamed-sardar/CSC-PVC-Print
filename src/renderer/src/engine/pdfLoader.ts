@@ -39,6 +39,7 @@ export interface LoadedDocumentSource {
   fileName: string
   mimeType: string
   isPdf: boolean
+  isAadhaar: boolean
   numPages: number
   renderScale: number
   isHorizontalStitch: boolean
@@ -57,13 +58,18 @@ export interface LoadDocumentOptions {
 
 const BASE_300_DPI_SCALE = 4.166 // 300 / 72
 
-function isAadhaarText(text: string): boolean {
+export function isAadhaarText(text: string, fileName = ''): boolean {
   const lower = text.toLowerCase()
+  const lowerFile = fileName.toLowerCase()
   return (
     lower.includes('aadhaar') ||
     text.includes('आधार') ||
     lower.includes('unique identification authority of india') ||
-    lower.includes('uidai')
+    lower.includes('uidai') ||
+    lower.includes('your aadhaar no') ||
+    lower.includes('enrolment no') ||
+    lower.includes('enrollment no') ||
+    /aadhaar|adhar|eaadhaar|uidai/i.test(lowerFile)
   )
 }
 
@@ -96,6 +102,7 @@ export async function loadImageFileToCanvas(file: File): Promise<LoadedDocumentS
     fileName: file.name,
     mimeType: file.type || 'image/png',
     isPdf: false,
+    isAadhaar: isAadhaarText('', file.name),
     numPages: 1,
     renderScale: 1,
     isHorizontalStitch: canvas.width > canvas.height * 1.35,
@@ -145,7 +152,7 @@ export async function loadPdfFileToCanvas(
       .map((item) => ('str' in item ? item.str : ''))
       .join(' ')
 
-    const isAadhaar = isAadhaarText(textStr1)
+    const isAadhaar = isAadhaarText(textStr1, file.name)
     const requestedScale = options.dpiScale ?? BASE_300_DPI_SCALE
     let renderScale = requestedScale
 
@@ -158,14 +165,17 @@ export async function loadPdfFileToCanvas(
     }
 
     const stitchMode = options.stitchDirection ?? 'auto'
+    // UIDAI e-Aadhaar PDFs contain both Front (bottom-left) and Back (bottom-right) on Page 1;
+    // rendering only Page 1 in 'auto' mode prevents a Page 2 instruction sheet from shifting relF/relB.
+    const pagesToRender =
+      isAadhaar && stitchMode === 'auto' ? 1 : Math.min(numPages, 2)
     const isHorizontal =
       stitchMode === 'horizontal'
         ? true
         : stitchMode === 'vertical'
           ? false
-          : isAadhaar || numPages === 2
+          : pagesToRender === 2
 
-    const pagesToRender = Math.min(numPages, 2)
     const renderedPages = await Promise.all(
       Array.from({ length: pagesToRender }, (_, i) => i + 1).map(async (pageNum) => {
         const page = pageNum === 1 ? page1 : await pdfDoc!.getPage(pageNum)
@@ -225,6 +235,7 @@ export async function loadPdfFileToCanvas(
       fileName: file.name,
       mimeType: 'application/pdf',
       isPdf: true,
+      isAadhaar,
       numPages,
       renderScale,
       isHorizontalStitch: isHorizontal,

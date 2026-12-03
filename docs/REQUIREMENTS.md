@@ -7,7 +7,8 @@
 
 ## 2. Functional Requirements
 
-### FR-1: 100% Offline Document & Image Ingestion
+### FR-1: 100% Offline Document & Image Ingestion + Splash Screen
+- Display a frameless, transparent **Branded Splash Screen** (`CSC PVC PRINT STUDIO` / `Offline Card & Photo Print Studio` / `Developed by Sabbir Ahamed Sardar`) on launch while the main window hydrates, respecting the active Light/Dark theme and closing smoothly on `ready-to-show`.
 - Support drag-and-drop and file picker ingestion for **PDF** (`.pdf`) and raster images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`).
 - Process all PDFs locally using an offline bundled `pdf.worker.min.mjs` via `pdfjs-dist` without any external CDN or network requests.
 - Detect password-protected/encrypted PDFs (e.g., e-Aadhaar, PAN, Voter PDFs) and prompt the operator with an offline **Password Modal** (`PasswordModal`), supporting retries on incorrect passwords.
@@ -15,7 +16,7 @@
 
 ### FR-2: Auto-Crop Card Templates & Custom Template Builder
 - Provide **55+ built-in official card templates** across categories:
-  - Aadhaar & Child Aadhaar (Color, B&W, Masked, E-Aadhaar)
+  - **Color Aadhaar** & Standard/Child Aadhaar (auto-detecting Aadhaar PDF/image boundaries, QR/photo anchor points, and Front/Back split coordinates without manual adjustment)
   - Health / Ayushman Bharat (1-page & 2-page layouts, PMJAY, ABHA)
   - PAN Card (NSDL, UTIITSL, e-PAN)
   - Voter ID (EPIC, e-EPIC)

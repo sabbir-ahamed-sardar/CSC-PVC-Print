@@ -9,7 +9,11 @@
    - Print output MUST use CSS `mm` units with `@page { size: <W>mm <H>mm; margin: 0; }` and Electron `webContents.print({ margins: { marginType: 'none' }, scaleFactor: 100, printBackground: true })`.
    - Never apply arbitrary viewport scaling to the `@media print` DOM container.
 
-3. **Responsive, Non-Overlapping Compact Panels:**
+3. **100% Theme-Aware Components (Zero Dark Patches in Light Mode):**
+   - Never hardcode `bg-gray-900`, `bg-gray-950`, `bg-slate-900`, or `text-white` without light-mode counterparts (`bg-white dark:bg-slate-900`, `text-slate-900 dark:text-white`).
+   - This applies to all slide-over drawers (`SheetManagerDrawer`), modals (`PasswordModal`, `CropEditorModal`, `PrintPreviewModal`), native `<select>`/`<option>` elements, and the Splash Screen.
+
+4. **Responsive, Non-Overlapping Compact Panels:**
    - Minimum supported window size is `1100 × 720` (`src/main/index.ts`).
    - Sidebars and drawers must use fixed/constrained widths (`270px–300px`) with internal `overflow-y-auto` scrolling so controls never overlap or clip the center canvas.
 

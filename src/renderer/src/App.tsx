@@ -207,6 +207,14 @@ export function App() {
         setRawFile(file)
         setLoadedDoc(doc)
         setPasswordPrompt(null)
+        if (
+          doc.isAadhaar &&
+          mode === 'layout' &&
+          !selectedTemplate.id.startsWith('aadhaar_')
+        ) {
+          setSelectedTemplateId('aadhaar_color')
+          showToast('Auto-detected Aadhaar document → COLOR AADHAAR CARD')
+        }
       } catch (err) {
         if (err instanceof PdfPasswordRequiredError) {
           setPasswordPrompt({
@@ -220,7 +228,7 @@ export function App() {
         setIsLoadingDoc(false)
       }
     },
-    [selectedTemplate]
+    [selectedTemplate, mode, showToast]
   )
 
   // Re-stitch PDF if user switches to a template with a different stitchHint

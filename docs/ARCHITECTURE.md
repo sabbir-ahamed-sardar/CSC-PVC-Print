@@ -30,6 +30,10 @@ The application follows Electron's secure multi-process architecture:
 └──────────────────────────────────────────────────────────┘
 ```
 
+### Main Process Windows (`src/main/index.ts`)
+- **Splash Screen (`splashWindow`):** Frameless (`frame: false`), transparent (`transparent: true`), `alwaysOnTop: true` window displaying `CSC PVC PRINT STUDIO`, `Offline Card & Photo Print Studio`, and `Developed by Sabbir Ahamed Sardar` in the persisted Light/Dark theme until `mainWindow` emits `ready-to-show`.
+- **Main Studio Window (`mainWindow`):** `1400×880` (`minWidth: 1100`, `minHeight: 720`) with `contextIsolation: true`, `nodeIntegration: false`.
+
 ### Exposed `window.studioAPI` Channels
 | Method | IPC Channel | Purpose |
 |---|---|---|

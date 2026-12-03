@@ -10,12 +10,13 @@ Operators work in varied lighting—from dim indoor booths to bright street-faci
 - **Primary Accent:** Emerald `#10b981` (`emerald-500`) & Cyan `#06b6d4` (`cyan-500`)
 - **Text Hierarchy:** `#f8fafc` (primary), `#94a3b8` (secondary), `#64748b` (muted)
 
-### Light Mode (High-Legibility Shop Mode)
+### Light Mode (High-Legibility Shop Mode — Zero Dark Patches)
 - **App Background:** Cool off-white `#f1f5f9` (`slate-100`)
 - **Surface / Panel:** Pure white `#ffffff` with `#e2e8f0` (`slate-200`) borders and subtle elevation shadows (`shadow-sm`)
 - **Elevated Card / Control:** `#f8fafc` (`slate-50`)
 - **Primary Accent:** Emerald `#059669` (`emerald-600`) & Cyan `#0891b2` (`cyan-600`)
 - **Text Hierarchy:** `#0f172a` (primary), `#475569` (secondary), `#64748b` (muted)
+- **Strict Theme Rule:** Every component—including `SheetManagerDrawer`, `PasswordModal`, `CropEditorModal`, `PrintPreviewModal`, `<select>`/`<option>` dropdowns, and the Splash Screen—must use theme-aware classes with zero hardcoded dark backgrounds (`bg-gray-900`, `bg-slate-900`, `#0f172a`) in Light Mode.
 
 ---
 

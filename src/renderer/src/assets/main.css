@@ -14,6 +14,7 @@
     padding: 0;
     background-color: #f1f5f9;
     color: #0f172a;
+    color-scheme: light;
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   }
 
@@ -22,6 +23,7 @@
   html.dark #root {
     background-color: #030712;
     color: #f8fafc;
+    color-scheme: dark;
   }
 }
 
@@ -30,11 +32,17 @@
   height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(17, 24, 39, 0.4);
+  background: rgba(226, 232, 240, 0.5);
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(75, 85, 99, 0.6);
+  background: rgba(148, 163, 184, 0.7);
   border-radius: 9999px;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.6);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(16, 185, 129, 0.7);
