@@ -2,6 +2,21 @@ export type StudioMode = 'layout' | 'photo' | 'manual'
 
 export type ThemeMode = 'dark' | 'light'
 
+export type AadhaarLanguage = 'bengali' | 'english' | 'hindi'
+
+export interface AadhaarParsedData {
+  hasStructuredText: boolean
+  aadhaarNumber: string
+  vid: string
+  nameEnglish: string
+  nameLocal: string
+  dob: string
+  gender: string
+  mobile: string
+  address: string
+  issueDate: string
+}
+
 export type TemplateCategory =
   | 'aadhaar'
   | 'health'

@@ -59,10 +59,11 @@ Stored in `<userData>/studio-data.json` (`StudioPersistedState`):
 - `lastMode`: `'layout' | 'photo' | 'manual'`
 
 ## 4. Offline PDF & Canvas Processing Pipeline
-1. **PDF Ingestion (`pdfLoader.ts`):**
+1. **PDF Ingestion (`pdfLoader.ts`) & Structured e-Aadhaar Parser (`aadhaarParser.ts`):**
    - Loads `pdf.worker.min.mjs` via `window.studioAPI.readPdfWorker()` and creates a local Blob URL (zero network).
    - Opens PDF `ArrayBuffer`; if `PasswordException` is thrown, surfaces `PdfPasswordRequiredError` to trigger `PasswordModal`.
-   - Renders pages 1 and 2 (or single page) onto offscreen HTML5 canvases at high DPI scale (`~300 DPI` equivalent).
+   - Renders pages 1 and 2 (or Page 1 for Aadhaar) onto offscreen HTML5 canvases at high DPI scale (`~300 DPI` equivalent).
+   - For `COLOR AADHAAR CARD` / `CHILD COLOR AADHAAR CARD`, `aadhaarParser.ts` parses the PDF text layer (`getTextContent()`) and extracts structured demographic fields (English & Regional Name, DOB, Gender, Mobile, Aadhaar No., VID, Address), plus crisp Portrait Photo and QR Code crops, and `aadhaarRenderer.ts` composites them onto the official 300 DPI Color Aadhaar Front & Back templates (`Bengali`, `English`, `Hindi`) with interactive `SHOW MOBILE` and `LANGUAGE` controls.
 2. **Card Extraction (`cardProcessor.ts`):**
    - Maps `RelativeBox` (`rx, ry, rw, rh`) to source canvas pixel coordinates.
    - Applies template `patches` (e.g., relocating QR/photo zones), `adjustments` (fill/levels regions), and rotation (`0/90/180/270`).

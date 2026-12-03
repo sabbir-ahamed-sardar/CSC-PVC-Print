@@ -16,7 +16,7 @@
 
 ### FR-2: Auto-Crop Card Templates & Custom Template Builder
 - Provide **55+ built-in official card templates** across categories:
-  - **Color Aadhaar** & Standard/Child Aadhaar (auto-detecting Aadhaar PDF/image boundaries, QR/photo anchor points, and Front/Back split coordinates without manual adjustment)
+  - **Color Aadhaar** & Child Color Aadhaar: extract the holder's photo, QR code, and demographic fields (Name in local language & English, DOB, Gender, Mobile No., Aadhaar Number, VID, Full Address) from unlocked e-Aadhaar PDFs and render them onto an authentic 300+ DPI Color Aadhaar Front & Back template (tricolor header, Ashoka emblem, security background, regional footer banner `"আমার আধার, আমার পরিচয়"` / `"मेरा आधार, मेरी पहचान"` / `"My Aadhaar, My Identity"`), with interactive **`SHOW MOBILE` toggle** and **`LANGUAGE` selector** (`Bengali`, `English`, `Hindi`).
   - Health / Ayushman Bharat (1-page & 2-page layouts, PMJAY, ABHA)
   - PAN Card (NSDL, UTIITSL, e-PAN)
   - Voter ID (EPIC, e-EPIC)

@@ -13,7 +13,7 @@ import {
   Upload,
   X
 } from 'lucide-react'
-import type { CardTemplate, RotationDeg, StudioMode } from '@shared/types'
+import type { AadhaarLanguage, CardTemplate, RotationDeg, StudioMode } from '@shared/types'
 import type { LoadedDocumentSource } from '@renderer/engine/pdfLoader'
 
 interface CenterWorkspaceProps {
@@ -24,6 +24,11 @@ interface CenterWorkspaceProps {
   backDataUrl: string
   frontRot: RotationDeg
   backRot: RotationDeg
+  aadhaarLanguage: AadhaarLanguage
+  onChangeAadhaarLanguage: (lang: AadhaarLanguage) => void
+  showAadhaarMobile: boolean
+  onToggleAadhaarMobile: () => void
+  hasAadhaarMobile: boolean
   isLoading: boolean
   errorMsg: string | null
   onSelectFile: (file: File) => void
@@ -44,6 +49,11 @@ export function CenterWorkspace({
   backDataUrl,
   frontRot,
   backRot,
+  aadhaarLanguage,
+  onChangeAadhaarLanguage,
+  showAadhaarMobile,
+  onToggleAadhaarMobile,
+  hasAadhaarMobile,
   isLoading,
   errorMsg,
   onSelectFile,
@@ -186,7 +196,57 @@ export function CenterWorkspace({
             </button>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col justify-between gap-6">
+          <div className="flex-1 flex flex-col justify-between gap-5">
+            {/* Color Aadhaar Interactive Controls (SHOW MOBILE & LANGUAGE) */}
+            {mode === 'layout' &&
+              (selectedTemplate?.id === 'aadhaar_color' ||
+                selectedTemplate?.id === 'aadhaar_child_color') && (
+                <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs dark:shadow-none">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400">
+                      Color Aadhaar Engine
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+                      Authentic 300 DPI Template + Structured PDF Extraction
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <span>Language</span>
+                      <select
+                        value={aadhaarLanguage}
+                        onChange={(e) =>
+                          onChangeAadhaarLanguage(e.target.value as AadhaarLanguage)
+                        }
+                        className="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900 dark:text-white outline-none"
+                      >
+                        <option value="bengali">Bengali (বাংলা)</option>
+                        <option value="english">English</option>
+                        <option value="hindi">Hindi (हिन्दी)</option>
+                      </select>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={onToggleAadhaarMobile}
+                      className={`px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all ${
+                        showAadhaarMobile
+                          ? 'bg-emerald-600 border-emerald-500 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                      title={
+                        hasAadhaarMobile
+                          ? 'Toggle extracted mobile number on Front card'
+                          : 'No mobile number found in PDF text layer'
+                      }
+                    >
+                      SHOW MOBILE: {showAadhaarMobile ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
               {/* Front Side Card */}
               <div className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-xl">

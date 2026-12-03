@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
+  AadhaarLanguage,
   CardTemplate,
   ImageAdjustments,
   PhotoPreset,
@@ -22,8 +23,11 @@ import {
   DEFAULT_IMAGE_ADJUSTMENTS,
   detectAadhaarFrontBackCrops,
   extractCroppedCardCanvas,
-  processCardWithAdjustments
+  processCardWithAdjustments,
+  rotateCanvas
 } from '@renderer/engine/cardProcessor'
+import { parseAadhaarText } from '@renderer/engine/aadhaarParser'
+import { renderColorAadhaarPair } from '@renderer/engine/aadhaarRenderer'
 import {
   loadDocumentFile,
   PdfPasswordRequiredError,
@@ -102,6 +106,8 @@ export function App() {
   const [backOverrideCrop, setBackOverrideCrop] = useState<RelativeBox | null>(null)
   const [frontRot, setFrontRot] = useState<RotationDeg>(0)
   const [backRot, setBackRot] = useState<RotationDeg>(0)
+  const [aadhaarLanguage, setAadhaarLanguage] = useState<AadhaarLanguage>('bengali')
+  const [showAadhaarMobile, setShowAadhaarMobile] = useState(true)
 
   const [frontDataUrl, setFrontDataUrl] = useState('')
   const [backDataUrl, setBackDataUrl] = useState('')
@@ -249,6 +255,11 @@ export function App() {
     }
   }, [selectedTemplate, rawFile, loadedDoc?.isPdf, loadFileWithTemplate])
 
+  const parsedAadhaar = useMemo(
+    () => (loadedDoc ? parseAadhaarText(loadedDoc.extractedText) : null),
+    [loadedDoc]
+  )
+
   // Auto-crop and apply image/sharpness adjustments whenever inputs change
   useEffect(() => {
     if (!loadedDoc) {
@@ -302,25 +313,48 @@ export function App() {
         ? { rx: 0.51, ry: 0.05, rw: 0.44, rh: 0.44 }
         : autoAadhaarCrops?.back ?? activeTpl.relCropBack)
 
-    const rawFront = extractCroppedCardCanvas(
+    const isColorAadhaarTpl =
+      activeTpl.id === 'aadhaar_color' || activeTpl.id === 'aadhaar_child_color'
+
+    let rawFront = extractCroppedCardCanvas(
       loadedDoc.masterCanvas,
       activeTpl,
       'front',
       effectiveFrontRel,
-      frontRot
+      isColorAadhaarTpl && parsedAadhaar?.hasStructuredText ? 0 : frontRot
     )
-    const rawBack = extractCroppedCardCanvas(
+    let rawBack = extractCroppedCardCanvas(
       loadedDoc.masterCanvas,
       activeTpl,
       'back',
       effectiveBackRel,
-      backRot
+      isColorAadhaarTpl && parsedAadhaar?.hasStructuredText ? 0 : backRot
     )
+
+    if (
+      mode === 'layout' &&
+      isColorAadhaarTpl &&
+      parsedAadhaar?.hasStructuredText &&
+      !frontOverrideCrop &&
+      !backOverrideCrop
+    ) {
+      const rendered = renderColorAadhaarPair(rawFront, rawBack, {
+        parsed: parsedAadhaar,
+        language: aadhaarLanguage,
+        showMobile: showAadhaarMobile,
+        isChild: activeTpl.id === 'aadhaar_child_color'
+      })
+      rawFront = frontRot !== 0 ? rotateCanvas(rendered.frontCanvas, frontRot) : rendered.frontCanvas
+      rawBack = backRot !== 0 ? rotateCanvas(rendered.backCanvas, backRot) : rendered.backCanvas
+    }
 
     setFrontDataUrl(processCardWithAdjustments(rawFront, adjustments))
     setBackDataUrl(processCardWithAdjustments(rawBack, adjustments))
   }, [
     loadedDoc,
+    parsedAadhaar,
+    aadhaarLanguage,
+    showAadhaarMobile,
     mode,
     selectedTemplate,
     frontOverrideCrop,
@@ -577,6 +611,11 @@ export function App() {
           backDataUrl={backDataUrl}
           frontRot={frontRot}
           backRot={backRot}
+          aadhaarLanguage={aadhaarLanguage}
+          onChangeAadhaarLanguage={setAadhaarLanguage}
+          showAadhaarMobile={showAadhaarMobile}
+          onToggleAadhaarMobile={() => setShowAadhaarMobile((v) => !v)}
+          hasAadhaarMobile={Boolean(parsedAadhaar?.mobile)}
           isLoading={isLoadingDoc}
           errorMsg={errorMsg}
           onSelectFile={(file) => {
